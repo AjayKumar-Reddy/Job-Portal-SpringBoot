@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: job-portal-db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: job_portal
+      MYSQL_ROOT_PASSWORD: mals201005@sql
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pmals201005@sql"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./job-portal-backend
+      dockerfile: Dockerfile
+    container_name: job-portal-backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: mals201005@sql
+      JWT_SECRET: U3VwZXJTZWNyZXRLZXlGb3JKV1RUb2tlbkdlbmVyYXRpb25FeGFtcGxlMTIzNDU2
+      JWT_EXPIRATION: 86400000
+      APP_FRONTEND_OAUTH2_REDIRECT_URL: http://localhost:3000/oauth-success
+      APP_UPLOAD_DIR: /app/uploads/resumes
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - resumes_data:/app/uploads/resumes
+
+  frontend:
+    build:
+      context: ./job-portal-frontend
+      dockerfile: Dockerfile
+    container_name: job-portal-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  resumes_data:

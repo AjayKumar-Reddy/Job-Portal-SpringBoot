@@ -22,6 +22,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final UserRepository userRepository;
     private final JwtService jwtService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.frontend.oauth2-redirect-url:http://localhost:3000/oauth-success}")
+    private String frontendRedirectUrl;
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,
@@ -32,17 +35,35 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
         String email = oAuth2User.getAttribute("email");
         String name = oAuth2User.getAttribute("name");
+        String bio = oAuth2User.getAttribute("bio");
+        String location = oAuth2User.getAttribute("location");
 
         if (email == null) {
             email = oAuth2User.getAttribute("login") + "@github.com";
         }
+        if (name == null) {
+            name = oAuth2User.getAttribute("login");
+        }
+        if (bio == null) {
+            bio = "GitHub User";
+        }
+        if (location == null) {
+            location = "Not specified";
+        }
 
         String finalEmail = email;
+        String finalName = name;
+        String finalBio = bio;
+        String finalLocation = location;
+
         User user = userRepository.findByEmail(email)
                 .orElseGet(() -> {
                     User newUser = new User();
                     newUser.setEmail(finalEmail);
-                    newUser.setName(name);
+                    newUser.setName(finalName);
+                    newUser.setBio(finalBio);
+                    newUser.setLocation(finalLocation);
+                    newUser.setMobile(null);
                     newUser.setPassword(""); // no password
                     newUser.setRole(Role.CANDIDATE); // default role
                     newUser.setCreatedAt(LocalDateTime.now());
@@ -52,7 +73,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         String token = jwtService.generateToken(user.getEmail());
 
         response.sendRedirect(
-                "http://localhost:5174/oauth-success?token=" + token
+                frontendRedirectUrl + "?token=" + token
         );
     }
 }

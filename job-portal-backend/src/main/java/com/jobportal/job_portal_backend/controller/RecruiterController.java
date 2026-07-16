@@ -14,6 +14,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import jakarta.validation.Valid;
+
+import com.jobportal.job_portal_backend.service.CandidateService;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
 @RestController
 @RequestMapping("/api/recruiter")
 @RequiredArgsConstructor
@@ -22,10 +29,11 @@ import java.util.List;
 public class RecruiterController {
 
     private final RecruiterService recruiterService;
+    private final CandidateService candidateService;
 
     @PostMapping("/company")
     public ResponseEntity<CompanyDto> createCompany(
-            @RequestBody CompanyDto dto,
+            @Valid @RequestBody CompanyDto dto,
             Authentication authentication) {
 
         return ResponseEntity.ok(
@@ -74,6 +82,17 @@ public class RecruiterController {
     public ResponseEntity<String> deleteJob(@PathVariable Long jobId,Authentication authentication){
         recruiterService.deleteJob(jobId, authentication);
         return ResponseEntity.ok("Job deleted");
+    }
+
+    @GetMapping("/candidate/{candidateId}/resume")
+    public ResponseEntity<Resource> downloadCandidateResume(
+            @PathVariable Long candidateId,
+            Authentication authentication) {
+        Resource resource = candidateService.downloadResumeByCandidateId(candidateId, authentication);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                .body(resource);
     }
 }
 

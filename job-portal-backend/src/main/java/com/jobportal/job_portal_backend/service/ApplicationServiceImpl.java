@@ -1,0 +1,60 @@
+package com.jobportal.job_portal_backend.service;
+
+import com.jobportal.job_portal_backend.entity.Application;
+import com.jobportal.job_portal_backend.entity.ApplicationStatus;
+import com.jobportal.job_portal_backend.entity.Job;
+import com.jobportal.job_portal_backend.entity.User;
+import com.jobportal.job_portal_backend.exception.BadRequestException;
+import com.jobportal.job_portal_backend.exception.ResourceNotFoundException;
+import com.jobportal.job_portal_backend.repository.ApplicationRepository;
+import com.jobportal.job_portal_backend.repository.JobRepository;
+import com.jobportal.job_portal_backend.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ApplicationServiceImpl implements ApplicationService {
+
+    private final ApplicationRepository applicationRepository;
+    private final JobRepository jobRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    @Transactional
+    public String applyForJob(Long jobId, String email) {
+        log.info("Candidate {} applying for job id {}", email, jobId);
+        User candidate = userRepository.findByEmail(email)
+                .orElseThrow(() -> {
+                    log.warn("Apply failed: User {} not found", email);
+                    return new ResourceNotFoundException("User not found");
+                });
+
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> {
+                    log.warn("Apply failed: Job id {} not found", jobId);
+                    return new ResourceNotFoundException("Job not found");
+                });
+
+        if (applicationRepository.existsByJobIdAndCandidateId(jobId, candidate.getId())) {
+            log.warn("Apply failed: Candidate {} has already applied for job id {}", email, jobId);
+            throw new BadRequestException("Already applied for this job");
+        }
+
+        Application application = new Application();
+        application.setJob(job);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.APPLIED);
+        application.setAppliedAt(LocalDateTime.now());
+
+        applicationRepository.save(application);
+        log.info("Candidate {} successfully applied for job id {}", email, jobId);
+
+        return "Applied successfully";
+    }
+}

@@ -24,13 +24,15 @@ public class User {
 
     private String password;
 
-    private Integer mobile;
+    private Long mobile;
     private String location;
     @Column(columnDefinition = "TEXT")
     private String bio;
 
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    private String resumeUrl;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 }

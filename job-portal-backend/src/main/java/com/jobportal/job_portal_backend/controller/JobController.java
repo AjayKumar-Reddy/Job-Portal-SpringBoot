@@ -11,6 +11,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
@@ -46,7 +48,7 @@ public class JobController {
     @PostMapping("/recruiter/job")
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<JobResponse> createJob(
-            @RequestBody JobRequest request,
+            @Valid @RequestBody JobRequest request,
             Authentication authentication) {
 
         return ResponseEntity.ok(

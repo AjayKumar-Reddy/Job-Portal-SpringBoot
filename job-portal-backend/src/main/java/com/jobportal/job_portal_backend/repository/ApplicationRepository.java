@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
-    Optional<ApplicationDto> findByJobIdAndCandidateId(Long jobId, Long candidateId);
+    Optional<Application> findByJobIdAndCandidateId(Long jobId, Long candidateId);
     Page<Application> findByCandidateId(Long candidateId, Pageable pageable);
     long countByJobId(Long jobId);
     Page<Application> findByJobId(Long jobId, Pageable pageable);

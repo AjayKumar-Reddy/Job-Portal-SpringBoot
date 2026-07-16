@@ -2,3 +2,5 @@
 .vscode/
 .idea/
 node_modules/
+job-portal-backend/uploads/resumes/*
+!job-portal-backend/uploads/resumes/.gitkeep

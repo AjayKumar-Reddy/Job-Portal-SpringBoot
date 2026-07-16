@@ -43,3 +43,7 @@ application.properties
 *.key
 *.p12
 *.jks
+
+# Uploads / Resumes
+uploads/resumes/*
+!uploads/resumes/.gitkeep
