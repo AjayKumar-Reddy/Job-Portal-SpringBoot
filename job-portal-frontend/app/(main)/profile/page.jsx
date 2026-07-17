@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { User, Mail, Save, FileText, Phone, MapPin } from 'lucide-react';
+import { User, Mail, Save, FileText, Phone, MapPin, CheckCircle, AlertCircle } from 'lucide-react';
 import api, { authApi } from '@/api/axios';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -126,6 +126,17 @@ function Profile() {
             </div>
             <h1 className="text-3xl font-black text-white uppercase tracking-tight">My Profile</h1>
             <p className="text-slate-400 font-medium">Manage your personal information</p>
+            {user?.role === 'CANDIDATE' && (
+              user.resumeUrl ? (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full mt-3 uppercase tracking-wider">
+                  <CheckCircle className="w-3.5 h-3.5" /> Verified Profile
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black bg-amber-500/10 border border-amber-500/30 text-amber-500 rounded-full mt-3 uppercase tracking-wider">
+                  <AlertCircle className="w-3.5 h-3.5" /> Unverified Profile (Upload Resume to Apply)
+                </div>
+              )
+            )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">

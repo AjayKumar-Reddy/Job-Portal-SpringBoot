@@ -96,13 +96,27 @@ export default function JobDetails({ params }) {
                     </div>
                 </div>
                 {user?.role === 'CANDIDATE' && (
-                    <button
-                        onClick={handleApply}
-                        disabled={applying || hasApplied}
-                        className={`mt-6 md:mt-0 flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white transition-all active:scale-[0.98] ${hasApplied ? 'bg-green-600 hover:bg-green-700' : 'bg-[var(--color-accent-indigo)] hover:bg-[var(--color-accent-indigo-hover)]'}`}
-                    >
-                        {applying ? 'Applying...' : hasApplied ? 'Applied' : 'Apply Now'}
-                    </button>
+                  <div className="mt-6 md:mt-0 flex flex-col items-center md:items-end">
+                    {user?.resumeUrl ? (
+                      <button
+                          onClick={handleApply}
+                          disabled={applying || hasApplied}
+                          className={`flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white transition-all active:scale-[0.98] ${hasApplied ? 'bg-green-600 hover:bg-green-700' : 'bg-[var(--color-accent-indigo)] hover:bg-[var(--color-accent-indigo-hover)]'}`}
+                      >
+                          {applying ? 'Applying...' : hasApplied ? 'Applied' : 'Apply Now'}
+                      </button>
+                    ) : (
+                      <div className="flex flex-col items-center md:items-end">
+                        <button
+                            onClick={() => router.push('/profile')}
+                            className="flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white bg-amber-600 hover:bg-amber-700 transition-all active:scale-[0.98]"
+                        >
+                            Upload Resume to Apply
+                        </button>
+                        <span className="text-xs text-amber-400 font-bold mt-2 uppercase tracking-wider">Profile Verification Required</span>
+                      </div>
+                    )}
+                  </div>
                 )}
             </div>
 

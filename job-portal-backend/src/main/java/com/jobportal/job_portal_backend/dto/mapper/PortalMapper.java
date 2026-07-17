@@ -28,6 +28,7 @@ public class PortalMapper {
         dto.setLocation(user.getLocation());
         dto.setBio(user.getBio());
         dto.setResumeUrl(user.getResumeUrl());
+        dto.setProfileVerified(user.getResumeUrl() != null && !user.getResumeUrl().isEmpty());
         return dto;
     }
 
