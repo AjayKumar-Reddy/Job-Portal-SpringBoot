@@ -13,6 +13,8 @@ import com.jobportal.job_portal_backend.repository.JobRepository;
 import com.jobportal.job_portal_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -34,6 +36,7 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "jobs", allEntries = true)
     public JobResponse createJob(JobRequest request, Authentication authentication) {
         String email = authentication.getName();
         log.info("Recruiter {} creating new job posting: {}", email, request.getTitle());
@@ -65,6 +68,7 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
+    @Cacheable(value = "jobs", key = "#pageable.pageNumber + '_' + #pageable.pageSize")
     public Page<JobResponse> getAllJobs(Pageable pageable) {
         log.info("Fetching all jobs with pagination");
         return jobRepository.findAll(pageable)
@@ -91,6 +95,7 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "jobs", allEntries = true)
     public JobResponse apply(Long jobId, Authentication authentication) {
         String email = authentication.getName();
         log.info("Candidate {} applying for job id {}", email, jobId);

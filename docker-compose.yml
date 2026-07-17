@@ -17,6 +17,17 @@ services:
       timeout: 5s
       retries: 5
 
+  redis:
+    image: redis:7-alpine
+    container_name: job-portal-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./job-portal-backend
@@ -32,8 +43,14 @@ services:
       JWT_EXPIRATION: 86400000
       APP_FRONTEND_OAUTH2_REDIRECT_URL: http://localhost:3000/oauth-success
       APP_UPLOAD_DIR: /app/uploads/resumes
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL: "false"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     volumes:
       - resumes_data:/app/uploads/resumes

@@ -10,4 +10,5 @@ public interface AuthService {
     String login(LoginRequest request);
     UserDto updateProfile(UserDto dto, Authentication authentication);
     UserDto getCurrentUser(Authentication authentication);
+    void logout(String token);
 }

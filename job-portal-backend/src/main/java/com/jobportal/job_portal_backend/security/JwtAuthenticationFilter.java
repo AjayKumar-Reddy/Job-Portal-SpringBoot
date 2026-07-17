@@ -22,6 +22,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     protected void doFilterInternal(
@@ -40,6 +41,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
+
+        // Check if token is blacklisted
+        if (tokenBlacklistService.isTokenBlacklisted(token)) {
+            log.warn("JwtAuthenticationFilter: Rejected request because token is blacklisted");
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         try {
             String email = jwtService.extractEmail(token);
             log.info("JwtAuthenticationFilter: Extracted email from token: {}", email);

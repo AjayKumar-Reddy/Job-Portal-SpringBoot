@@ -13,6 +13,7 @@ import com.jobportal.job_portal_backend.repository.JobRepository;
 import com.jobportal.job_portal_backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -74,6 +75,7 @@ public class RecruiterServiceImpl implements RecruiterService {
 
     @Override
     @Transactional
+    @CacheEvict(value = "jobs", allEntries = true)
     public void deleteJob(Long jobId, Authentication authentication) {
         String email = authentication.getName();
         log.info("Recruiter {} requesting deletion of job: {}", email, jobId);

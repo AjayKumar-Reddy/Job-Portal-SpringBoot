@@ -44,6 +44,20 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
 
+    public java.util.Date extractExpiration(String token) {
+        return extractClaim(token, Claims::getExpiration);
+    }
+
+    public long getRemainingExpiryMs(String token) {
+        try {
+            java.util.Date expiration = extractExpiration(token);
+            long diff = expiration.getTime() - System.currentTimeMillis();
+            return Math.max(diff, 0);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     public boolean isTokenValid(String token, String email) {
         final String extractedEmail = extractEmail(token);
         return extractedEmail.equals(email) && !isTokenExpired(token);

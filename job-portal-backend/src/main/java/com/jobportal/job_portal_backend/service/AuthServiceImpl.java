@@ -10,6 +10,7 @@ import com.jobportal.job_portal_backend.exception.BadRequestException;
 import com.jobportal.job_portal_backend.exception.ResourceNotFoundException;
 import com.jobportal.job_portal_backend.repository.UserRepository;
 import com.jobportal.job_portal_backend.security.JwtService;
+import com.jobportal.job_portal_backend.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
@@ -28,6 +29,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtUtil;
     private final PortalMapper portalMapper;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     @Transactional
@@ -98,5 +100,13 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return portalMapper.toUserDto(user);
+    }
+
+    @Override
+    public void logout(String token) {
+        log.info("Logging out user and blacklisting token");
+        long remainingExpiryMs = jwtUtil.getRemainingExpiryMs(token);
+        tokenBlacklistService.blacklistToken(token, remainingExpiryMs);
+        log.info("Token successfully blacklisted for logout");
     }
 }
