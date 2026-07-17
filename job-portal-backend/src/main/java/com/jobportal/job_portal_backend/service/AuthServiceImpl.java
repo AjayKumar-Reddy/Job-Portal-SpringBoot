@@ -86,6 +86,7 @@ public class AuthServiceImpl implements AuthService {
         if (dto.getMobile() != null) user.setMobile(dto.getMobile());
         if (dto.getLocation() != null) user.setLocation(dto.getLocation());
         if (dto.getBio() != null) user.setBio(dto.getBio());
+        if (dto.getSkills() != null) user.setSkills(dto.getSkills());
 
         User updatedUser = userRepository.save(user);
         log.info("Profile updated successfully for user: {}", email);

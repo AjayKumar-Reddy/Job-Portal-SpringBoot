@@ -26,5 +26,7 @@ public class JobRequest {
 
     @NotNull(message = "Company ID is required")
     private Long companyId;
+
+    private String requiredSkills;
 }
 

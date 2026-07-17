@@ -153,6 +153,19 @@ export default function JobDetails({ params }) {
 
             <div className="my-10 border-t border-white/10"></div>
 
+            {job.requiredSkills && (
+              <div className="mb-8">
+                <h3 className="text-xl font-bold text-white mb-3 uppercase tracking-wider">Required Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {job.requiredSkills.split(',').map((skill, index) => (
+                    <span key={index} className="px-3 py-1.5 rounded-xl bg-indigo-500/10 text-[var(--color-accent-indigo-light)] border border-indigo-500/20 text-xs font-bold uppercase tracking-wider">
+                      {skill.trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
                 <h3 className="text-2xl font-black text-white mb-6 uppercase">Job Description</h3>
                 <div className="prose prose-invert prose-lg text-slate-300 max-w-none whitespace-pre-line leading-relaxed font-medium">

@@ -33,6 +33,9 @@ public class User {
     private Role role;
 
     private String resumeUrl;
+    
+    @Column(columnDefinition = "TEXT")
+    private String skills;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 }

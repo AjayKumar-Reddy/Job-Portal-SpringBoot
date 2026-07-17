@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.Authentication;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.Optional;
 
@@ -37,6 +38,12 @@ class CandidateServiceImplTest {
 
     @Mock
     private FileStorageService fileStorageService;
+
+    @Mock
+    private AiService aiService;
+
+    @Mock
+    private ObjectMapper objectMapper;
 
     @InjectMocks
     private CandidateServiceImpl candidateService;
@@ -94,5 +101,22 @@ class CandidateServiceImplTest {
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
 
         assertThrows(BadRequestException.class, () -> candidateService.downloadResume(authentication));
+    }
+
+    @Test
+    void deleteResume_Success() {
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(userRepository.save(candidate)).thenReturn(candidate);
+        
+        UserDto expectedDto = new UserDto();
+        expectedDto.setEmail("candidate@example.com");
+        expectedDto.setResumeUrl(null);
+        when(portalMapper.toUserDto(candidate)).thenReturn(expectedDto);
+        
+        UserDto result = candidateService.deleteResume(authentication);
+        
+        assertNotNull(result);
+        assertNull(result.getResumeUrl());
+        verify(userRepository, times(1)).save(candidate);
     }
 }

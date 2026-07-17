@@ -19,6 +19,7 @@ public class JobResponse implements Serializable {
     private Double salary;
     private String jobType;
     private String companyName;
+    private String requiredSkills;
     private LocalDateTime createdAt;
     private Long applicationCount;
 }

@@ -15,7 +15,8 @@ function Profile() {
     email: user?.email || '',
     mobile: user?.mobile || '', 
     location: user?.location || '',
-    bio: user?.bio || ''
+    bio: user?.bio || '',
+    skills: user?.skills || ''
   });
   
   const [selectedFile, setSelectedFile] = useState(null);
@@ -28,7 +29,8 @@ function Profile() {
         email: user.email || '',
         mobile: user.mobile || '',
         location: user.location || '',
-        bio: user.bio || ''
+        bio: user.bio || '',
+        skills: user.skills || ''
       });
     }
   }, [user]);
@@ -57,8 +59,8 @@ function Profile() {
 
       const response = await api.post('/candidate/resume/upload', formData);
       
-      setUser({ ...user, resumeUrl: response.data.resumeUrl });
-      toast.success("Resume uploaded successfully!");
+      setUser({ ...user, ...response.data });
+      toast.success("Resume uploaded and parsed successfully!");
       setSelectedFile(null);
     } catch (error) {
       console.error("Failed to upload resume", error);
@@ -86,6 +88,24 @@ function Profile() {
     } catch (error) {
       console.error("Failed to download resume", error);
       toast.error("Failed to download resume.");
+    }
+  };
+
+  const [deletingResume, setDeletingResume] = useState(false);
+
+  const handleDeleteResume = async () => {
+    if (!window.confirm("Are you sure you want to delete your resume?")) return;
+
+    setDeletingResume(true);
+    try {
+      const response = await api.delete('/candidate/resume');
+      setUser({ ...user, ...response.data });
+      toast.success("Resume deleted successfully!");
+    } catch (error) {
+      console.error("Failed to delete resume", error);
+      toast.error("Failed to delete resume");
+    } finally {
+      setDeletingResume(false);
     }
   };
 
@@ -222,6 +242,23 @@ function Profile() {
             </div>
           </div>
 
+          {/* Skills */}
+          {user?.role === 'CANDIDATE' && (
+            <div>
+              <label className="block text-sm font-bold text-slate-300 mb-1.5 uppercase">Skills (Comma separated)</label>
+              <div className="relative">
+                  <input
+                    type="text"
+                    name="skills"
+                    value={formData.skills}
+                    onChange={handleChange}
+                    className="block w-full px-3 py-3 bg-slate-900 border border-white/10 rounded-xl focus:border-[var(--color-accent-indigo-light)] focus:ring-1 focus:ring-[var(--color-accent-indigo-light)] outline-none text-white placeholder-slate-500 transition-all font-medium"
+                    placeholder="e.g. Java, React, SQL, Spring Boot"
+                  />
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -278,13 +315,23 @@ function Profile() {
                       <p className="text-xs text-slate-500 font-medium">Ready to be shared with recruiters</p>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleDownloadResume}
-                    className="inline-flex justify-center items-center py-2 px-4 rounded-xl text-xs font-bold text-green-400 border border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all active:scale-[0.98]"
-                  >
-                    View Resume
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadResume}
+                      className="inline-flex justify-center items-center py-2 px-4 rounded-xl text-xs font-bold text-green-400 border border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all active:scale-[0.98]"
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteResume}
+                      disabled={deletingResume}
+                      className="inline-flex justify-center items-center py-2 px-4 rounded-xl text-xs font-bold text-rose-400 border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 transition-all active:scale-[0.98] disabled:opacity-50"
+                    >
+                      {deletingResume ? 'Deleting...' : 'Delete'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

@@ -64,4 +64,9 @@ public class CandidateController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
                 .body(resource);
     }
+
+    @DeleteMapping("/resume")
+    public ResponseEntity<UserDto> deleteResume(Authentication authentication) {
+        return ResponseEntity.ok(candidateService.deleteResume(authentication));
+    }
 }

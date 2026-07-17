@@ -13,4 +13,5 @@ public interface CandidateService {
     UserDto uploadResume(MultipartFile file, Authentication authentication);
     Resource downloadResume(Authentication authentication);
     Resource downloadResumeByCandidateId(Long candidateId, Authentication authentication);
+    UserDto deleteResume(Authentication authentication);
 }

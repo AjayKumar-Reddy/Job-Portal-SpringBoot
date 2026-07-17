@@ -39,6 +39,9 @@ public class Job {
     @OneToMany(mappedBy = "job", cascade = CascadeType.ALL, orphanRemoval = true)
     private java.util.List<Application> applications;
 
+    @Column(columnDefinition = "TEXT")
+    private String requiredSkills;
+
     private LocalDateTime createdAt = LocalDateTime.now();
 }
 

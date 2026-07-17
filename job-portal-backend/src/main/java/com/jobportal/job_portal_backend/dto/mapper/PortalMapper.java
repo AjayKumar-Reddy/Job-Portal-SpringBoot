@@ -28,6 +28,7 @@ public class PortalMapper {
         dto.setLocation(user.getLocation());
         dto.setBio(user.getBio());
         dto.setResumeUrl(user.getResumeUrl());
+        dto.setSkills(user.getSkills());
         dto.setProfileVerified(user.getResumeUrl() != null && !user.getResumeUrl().isEmpty());
         return dto;
     }
@@ -57,6 +58,7 @@ public class PortalMapper {
                 .salary(job.getSalary())
                 .jobType(job.getJobType())
                 .companyName(job.getCompany() != null ? job.getCompany().getName() : null)
+                .requiredSkills(job.getRequiredSkills())
                 .createdAt(job.getCreatedAt())
                 .applicationCount(appCount)
                 .build();

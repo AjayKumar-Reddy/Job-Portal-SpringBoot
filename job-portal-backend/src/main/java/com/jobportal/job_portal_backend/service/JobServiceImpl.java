@@ -62,6 +62,7 @@ public class JobServiceImpl implements JobService {
                 .location(request.getLocation())
                 .salary(request.getSalary())
                 .jobType(request.getJobType())
+                .requiredSkills(request.getRequiredSkills())
                 .createdAt(LocalDateTime.now())
                 .company(company)
                 .build();

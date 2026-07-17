@@ -80,13 +80,13 @@ public class AiServiceImpl implements AiService {
      * Prefers local Ollama if running, otherwise falls back to Gemini.
      */
     private ChatClient getSimpleTaskClient() {
-        if (isOllamaRunning()) {
-            log.info("Using local Ollama for simple AI request");
-            return ollamaChatClient;
-        }
         if (isGeminiConfigured()) {
-            log.info("Using Google Gemini API for simple AI request (Ollama not running)");
+            log.info("Using Google Gemini API for simple AI request");
             return googleChatClient;
+        }
+        if (isOllamaRunning()) {
+            log.info("Using local Ollama for simple AI request (Gemini not configured)");
+            return ollamaChatClient;
         }
         log.warn("No AI provider available for simple task. Using fallback.");
         return null;
@@ -144,18 +144,20 @@ public class AiServiceImpl implements AiService {
             return new ArrayList<>();
         }
 
-        ChatClient client = getSimpleTaskClient();
+        ChatClient client = getLargeTaskClient();
         if (client != null) {
             try {
-                String candidateInfo = String.format("Skills/Bio: %s. Location: %s.",
+                String candidateInfo = String.format("Skills: %s. Bio: %s. Location: %s.",
+                        candidate.getSkills() != null ? candidate.getSkills() : "None",
                         candidate.getBio() != null ? candidate.getBio() : "None",
                         candidate.getLocation() != null ? candidate.getLocation() : "None");
 
                 StringBuilder jobsListStr = new StringBuilder();
                 for (Job job : allJobs) {
-                    jobsListStr.append(String.format("ID: %d, Title: %s, Company: %s, Location: %s, Description: %s\n",
+                    jobsListStr.append(String.format("ID: %d, Title: %s, Company: %s, Required Skills: %s, Location: %s, Description: %s\n",
                             job.getId(), job.getTitle(),
                             job.getCompany() != null ? job.getCompany().getName() : "Unknown",
+                            job.getRequiredSkills() != null ? job.getRequiredSkills() : "None",
                             job.getLocation(), job.getDescription()));
                 }
 
@@ -198,12 +200,17 @@ public class AiServiceImpl implements AiService {
             try {
                 String prompt = String.format(
                         "Write a professional cover letter for %s (email: %s) applying for the job '%s' at '%s'.\n" +
-                        "Candidate details:\nLocation: %s\nSkills/Bio: %s\n\n" +
-                        "Job Details:\nLocation: %s\nDescription: %s\n\n" +
+                        "Candidate details:\nLocation: %s\nSkills: %s\nBio: %s\n\n" +
+                        "Job Details:\nLocation: %s\nRequired Skills: %s\nDescription: %s\n\n" +
                         "Write a formal, tailored cover letter. Do not include markdown wraps.",
                         candidate.getName(), candidate.getEmail(), job.getTitle(),
                         job.getCompany() != null ? job.getCompany().getName() : "Company",
-                        candidate.getLocation(), candidate.getBio(), job.getLocation(), job.getDescription()
+                        candidate.getLocation(),
+                        candidate.getSkills() != null ? candidate.getSkills() : "None",
+                        candidate.getBio() != null ? candidate.getBio() : "None",
+                        job.getLocation(),
+                        job.getRequiredSkills() != null ? job.getRequiredSkills() : "None",
+                        job.getDescription()
                 );
                 return client.prompt().user(prompt).call().content();
             } catch (Exception e) {
