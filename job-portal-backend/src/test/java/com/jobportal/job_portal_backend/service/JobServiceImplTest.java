@@ -45,6 +45,9 @@ class JobServiceImplTest {
     @Mock
     private PortalMapper portalMapper;
 
+    @Mock
+    private com.jobportal.job_portal_backend.kafka.producer.KafkaProducerService kafkaProducerService;
+
     @InjectMocks
     private JobServiceImpl jobService;
 
