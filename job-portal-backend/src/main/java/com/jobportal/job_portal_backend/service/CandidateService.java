@@ -11,7 +11,5 @@ import org.springframework.web.multipart.MultipartFile;
 public interface CandidateService {
     Page<ApplicationDto> findCandidateById(Authentication authentication, Pageable pageable);
     UserDto uploadResume(MultipartFile file, Authentication authentication);
-    Resource downloadResume(Authentication authentication);
-    Resource downloadResumeByCandidateId(Long candidateId, Authentication authentication);
-    UserDto deleteResume(Authentication authentication);
+    Resource downloadApplicationResume(Long applicationId, Authentication authentication);
 }

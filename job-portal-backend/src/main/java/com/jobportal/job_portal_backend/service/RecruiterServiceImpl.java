@@ -18,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.core.io.Resource;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -32,6 +33,7 @@ public class RecruiterServiceImpl implements RecruiterService {
     private final ApplicationRepository applicationRepository;
     private final JobRepository jobRepository;
     private final PortalMapper portalMapper;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
@@ -138,5 +140,28 @@ public class RecruiterServiceImpl implements RecruiterService {
 
         companyRepository.delete(company);
         log.info("Company {} deleted successfully", companyId);
+    }
+
+    @Override
+    public Resource downloadApplicationResume(Long applicationId, Authentication authentication) {
+        String email = authentication.getName();
+        log.info("Recruiter {} requesting to download resume for application id: {}", email, applicationId);
+        
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+        
+        User recruiter = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+                
+        if (application.getJob() == null || application.getJob().getCompany() == null || 
+            !application.getJob().getCompany().getRecruiter().getId().equals(recruiter.getId())) {
+            throw new ForbiddenException("Unauthorized access to application resume");
+        }
+        
+        if (application.getResumeUrl() == null || application.getResumeUrl().isEmpty()) {
+            throw new BadRequestException("No resume uploaded for this application");
+        }
+        
+        return fileStorageService.loadFileAsResource(application.getResumeUrl());
     }
 }

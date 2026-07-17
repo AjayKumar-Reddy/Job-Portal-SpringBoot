@@ -33,6 +33,8 @@ public class Application {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "candidate_id")
     private User candidate;
+
+    private String resumeUrl;
 }
 
 

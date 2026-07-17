@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import org.springframework.web.multipart.MultipartFile;
 
 @Slf4j
 @Service
@@ -27,10 +28,11 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
     private final KafkaProducerService kafkaProducerService;
+    private final FileStorageService fileStorageService;
 
     @Override
     @Transactional
-    public String applyForJob(Long jobId, String email) {
+    public String applyForJob(Long jobId, MultipartFile file, String email) {
         log.info("Candidate {} applying for job id {}", email, jobId);
         User candidate = userRepository.findByEmail(email)
                 .orElseThrow(() -> {
@@ -38,9 +40,13 @@ public class ApplicationServiceImpl implements ApplicationService {
                     return new ResourceNotFoundException("User not found");
                 });
 
-        if (candidate.getResumeUrl() == null || candidate.getResumeUrl().isEmpty()) {
-            log.warn("Apply failed: Candidate {} does not have a resume uploaded", email);
-            throw new BadRequestException("Your profile must be verified (resume uploaded) to apply for jobs.");
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("A resume PDF file is required to apply for this job.");
+        }
+        
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.equals("application/pdf")) {
+            throw new BadRequestException("Only PDF files are allowed for resume uploads");
         }
 
         Job job = jobRepository.findById(jobId)
@@ -54,14 +60,18 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new BadRequestException("Already applied for this job");
         }
 
+        // Store application-specific resume
+        String storedFileName = fileStorageService.storeFile(file);
+
         Application application = new Application();
         application.setJob(job);
         application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         application.setAppliedAt(LocalDateTime.now());
+        application.setResumeUrl(storedFileName);
 
         Application savedApp = applicationRepository.save(application);
-        log.info("Candidate {} successfully applied for job id {}", email, jobId);
+        log.info("Candidate {} successfully applied for job id {} with resume {}", email, jobId, storedFileName);
 
         // Publish event to Kafka topic 'job-applications'
         try {

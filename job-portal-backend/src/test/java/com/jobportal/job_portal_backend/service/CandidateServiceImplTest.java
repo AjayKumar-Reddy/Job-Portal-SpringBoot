@@ -66,57 +66,63 @@ class CandidateServiceImplTest {
     void uploadResume_Success() {
         MockMultipartFile file = new MockMultipartFile("file", "resume.pdf", "application/pdf", "dummy pdf content".getBytes());
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
-        when(fileStorageService.storeFile(file)).thenReturn("uuid-resume.pdf");
         when(userRepository.save(candidate)).thenReturn(candidate);
 
         UserDto expectedDto = new UserDto();
         expectedDto.setEmail("candidate@example.com");
-        expectedDto.setResumeUrl("uuid-resume.pdf");
         when(portalMapper.toUserDto(candidate)).thenReturn(expectedDto);
 
         UserDto result = candidateService.uploadResume(file, authentication);
 
         assertNotNull(result);
-        assertEquals("uuid-resume.pdf", result.getResumeUrl());
-        verify(fileStorageService, times(1)).storeFile(file);
         verify(userRepository, times(1)).save(candidate);
     }
 
     @Test
-    void downloadResume_Success() {
-        candidate.setResumeUrl("uuid-resume.pdf");
-        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+    void downloadApplicationResume_Success() {
+        com.jobportal.job_portal_backend.entity.Application app = new com.jobportal.job_portal_backend.entity.Application();
+        app.setId(100L);
+        app.setCandidate(candidate);
+        app.setResumeUrl("uuid-resume.pdf");
+
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(app));
         Resource dummyResource = mock(Resource.class);
         when(fileStorageService.loadFileAsResource("uuid-resume.pdf")).thenReturn(dummyResource);
 
-        Resource result = candidateService.downloadResume(authentication);
+        Resource result = candidateService.downloadApplicationResume(100L, authentication);
 
         assertNotNull(result);
         assertEquals(dummyResource, result);
     }
 
     @Test
-    void downloadResume_NoResumeUploaded_ThrowsBadRequestException() {
-        candidate.setResumeUrl(null); // No resume uploaded
-        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+    void downloadApplicationResume_Unauthorized_ThrowsForbiddenException() {
+        User otherCandidate = new User();
+        otherCandidate.setId(2L);
+        otherCandidate.setEmail("other@example.com");
 
-        assertThrows(BadRequestException.class, () -> candidateService.downloadResume(authentication));
+        com.jobportal.job_portal_backend.entity.Application app = new com.jobportal.job_portal_backend.entity.Application();
+        app.setId(100L);
+        app.setCandidate(otherCandidate);
+
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(app));
+
+        assertThrows(com.jobportal.job_portal_backend.exception.ForbiddenException.class, () -> 
+            candidateService.downloadApplicationResume(100L, authentication)
+        );
     }
 
     @Test
-    void deleteResume_Success() {
-        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
-        when(userRepository.save(candidate)).thenReturn(candidate);
-        
-        UserDto expectedDto = new UserDto();
-        expectedDto.setEmail("candidate@example.com");
-        expectedDto.setResumeUrl(null);
-        when(portalMapper.toUserDto(candidate)).thenReturn(expectedDto);
-        
-        UserDto result = candidateService.deleteResume(authentication);
-        
-        assertNotNull(result);
-        assertNull(result.getResumeUrl());
-        verify(userRepository, times(1)).save(candidate);
+    void downloadApplicationResume_NoResume_ThrowsBadRequestException() {
+        com.jobportal.job_portal_backend.entity.Application app = new com.jobportal.job_portal_backend.entity.Application();
+        app.setId(100L);
+        app.setCandidate(candidate);
+        app.setResumeUrl(null);
+
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(app));
+
+        assertThrows(BadRequestException.class, () -> 
+            candidateService.downloadApplicationResume(100L, authentication)
+        );
     }
 }

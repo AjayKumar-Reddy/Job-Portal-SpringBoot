@@ -11,4 +11,5 @@ public class ApplicationDto {
     private LocalDateTime appliedAt;
     private JobResponse job; // Using JobResponse to avoid recursion
     private UserDto candidate;
+    private String resumeUrl;
 }

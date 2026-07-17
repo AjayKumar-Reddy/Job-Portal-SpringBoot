@@ -27,9 +27,7 @@ public class PortalMapper {
         dto.setMobile(user.getMobile());
         dto.setLocation(user.getLocation());
         dto.setBio(user.getBio());
-        dto.setResumeUrl(user.getResumeUrl());
         dto.setSkills(user.getSkills());
-        dto.setProfileVerified(user.getResumeUrl() != null && !user.getResumeUrl().isEmpty());
         return dto;
     }
 
@@ -74,6 +72,7 @@ public class PortalMapper {
         dto.setAppliedAt(app.getAppliedAt());
         dto.setJob(toJobResponse(app.getJob()));
         dto.setCandidate(toUserDto(app.getCandidate()));
+        dto.setResumeUrl(app.getResumeUrl());
         return dto;
     }
 

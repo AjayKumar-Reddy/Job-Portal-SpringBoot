@@ -32,8 +32,6 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role;
 
-    private String resumeUrl;
-    
     @Column(columnDefinition = "TEXT")
     private String skills;
 

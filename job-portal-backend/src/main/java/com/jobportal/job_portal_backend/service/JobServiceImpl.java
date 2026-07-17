@@ -115,60 +115,6 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    @Transactional
-    @CacheEvict(value = "jobs", allEntries = true)
-    public JobResponse apply(Long jobId, Authentication authentication) {
-        String email = authentication.getName();
-        log.info("Candidate {} applying for job id {}", email, jobId);
-        User candidate = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        if (candidate.getResumeUrl() == null || candidate.getResumeUrl().isEmpty()) {
-            log.warn("Apply failed: Candidate {} does not have a resume uploaded", email);
-            throw new BadRequestException("Your profile must be verified (resume uploaded) to apply for jobs.");
-        }
-
-        Job job = jobRepository.findById(jobId)
-                .orElseThrow(() -> new ResourceNotFoundException("Job not found"));
-
-        if (applicationRepository.findByJobIdAndCandidateId(jobId, candidate.getId()).isPresent()) {
-            log.warn("Candidate {} has already applied for job {}", email, jobId);
-            throw new BadRequestException("Already applied");
-        }
-
-        Application application = Application.builder()
-                .job(job)
-                .candidate(candidate)
-                .status(ApplicationStatus.APPLIED)
-                .appliedAt(LocalDateTime.now())
-                .build();
-
-        Application savedApp = applicationRepository.save(application);
-        log.info("Candidate {} successfully applied for job {}", email, jobId);
-
-        // Publish event to Kafka topic 'job-applications'
-        try {
-            String recruiterEmail = null;
-            if (job.getCompany() != null && job.getCompany().getRecruiter() != null) {
-                recruiterEmail = job.getCompany().getRecruiter().getEmail();
-            }
-            JobApplicationEvent event = JobApplicationEvent.builder()
-                    .jobId(job.getId())
-                    .jobTitle(job.getTitle())
-                    .candidateName(candidate.getName())
-                    .candidateEmail(candidate.getEmail())
-                    .recruiterEmail(recruiterEmail)
-                    .appliedAt(savedApp.getAppliedAt())
-                    .build();
-            kafkaProducerService.sendJobApplicationEvent(event);
-        } catch (Exception e) {
-            log.error("Failed to publish JobApplicationEvent to Kafka on job application", e);
-        }
-
-        return portalMapper.toJobResponse(job);
-    }
-
-    @Override
     public JobResponse getJobById(Long id) {
         log.info("Fetching job with id: {}", id);
         return jobRepository.findById(id)

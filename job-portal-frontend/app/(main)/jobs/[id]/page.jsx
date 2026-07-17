@@ -16,6 +16,7 @@ export default function JobDetails({ params }) {
   const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [hasApplied, setHasApplied] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
 
   useEffect(() => {
     const fetchJobDetails = async () => {
@@ -68,15 +69,30 @@ export default function JobDetails({ params }) {
       return;
     }
 
+    if (!selectedFile) {
+      toast.error("Please select a resume PDF file first.");
+      return;
+    }
+
     setApplying(true);
     try {
-      await api.post(`/candidate/apply/${id}`);
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      await api.post(`/candidate/apply/${id}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
       toast.success("Applied successfully!");
       setHasApplied(true);
+      setSelectedFile(null);
     } catch (error) {
-         toast.error("Application failed");
+         console.error("Apply failed", error);
+         const errorMsg = error.response?.data?.message || "Application failed";
+         toast.error(errorMsg);
     } finally {
-        setApplying(false);
+         setApplying(false);
     }
   };
 
@@ -96,24 +112,37 @@ export default function JobDetails({ params }) {
                     </div>
                 </div>
                 {user?.role === 'CANDIDATE' && (
-                  <div className="mt-6 md:mt-0 flex flex-col items-center md:items-end">
-                    {user?.resumeUrl ? (
+                  <div className="mt-6 md:mt-0 flex flex-col items-stretch md:items-end w-full md:w-auto">
+                    {hasApplied ? (
                       <button
-                          onClick={handleApply}
-                          disabled={applying || hasApplied}
-                          className={`flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white transition-all active:scale-[0.98] ${hasApplied ? 'bg-green-600 hover:bg-green-700' : 'bg-[var(--color-accent-indigo)] hover:bg-[var(--color-accent-indigo-hover)]'}`}
+                          disabled
+                          className="flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white bg-green-600/50 cursor-not-allowed uppercase"
                       >
-                          {applying ? 'Applying...' : hasApplied ? 'Applied' : 'Apply Now'}
+                          Applied
                       </button>
                     ) : (
-                      <div className="flex flex-col items-center md:items-end">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col">
+                          <label className="text-xs font-bold text-slate-400 uppercase mb-1">Select Resume (PDF)</label>
+                          <input
+                            type="file"
+                            accept=".pdf"
+                            onChange={e => setSelectedFile(e.target.files[0])}
+                            className="text-xs text-slate-400 block w-full
+                              file:mr-3 file:py-2 file:px-3
+                              file:rounded-xl file:border-0
+                              file:text-xs file:font-bold
+                              file:bg-slate-900 file:text-slate-300
+                              hover:file:bg-slate-800"
+                          />
+                        </div>
                         <button
-                            onClick={() => router.push('/profile')}
-                            className="flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white bg-amber-600 hover:bg-amber-700 transition-all active:scale-[0.98]"
+                            onClick={handleApply}
+                            disabled={applying || !selectedFile}
+                            className="flex items-center justify-center px-8 py-3 rounded-xl text-base font-bold text-white bg-[var(--color-accent-indigo)] hover:bg-[var(--color-accent-indigo-hover)] transition-all active:scale-[0.98] disabled:opacity-50"
                         >
-                            Upload Resume to Apply
+                            {applying ? 'Applying...' : 'Apply Now'}
                         </button>
-                        <span className="text-xs text-amber-400 font-bold mt-2 uppercase tracking-wider">Profile Verification Required</span>
                       </div>
                     )}
                   </div>

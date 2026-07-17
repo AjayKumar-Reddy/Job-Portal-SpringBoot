@@ -41,5 +41,11 @@ public class AdminController {
         adminservice.deleteCompanyById(id);
         return ResponseEntity.ok("Company deleted");
     }
+
+    @DeleteMapping("/user/{id}")
+    public ResponseEntity<String> deleteUser(@PathVariable Long id) {
+        adminservice.deleteUserById(id);
+        return ResponseEntity.ok("User deleted");
+    }
 }
 

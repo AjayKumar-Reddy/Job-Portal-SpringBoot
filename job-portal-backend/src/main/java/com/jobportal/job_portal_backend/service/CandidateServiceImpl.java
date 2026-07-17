@@ -50,17 +50,11 @@ public class CandidateServiceImpl implements CandidateService {
     @Transactional
     public UserDto uploadResume(MultipartFile file, Authentication authentication) {
         String email = authentication.getName();
-        log.info("Uploading resume for candidate: {}", email);
+        log.info("Parsing resume for candidate profile filling: {}", email);
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Store file
-        String fileName = fileStorageService.storeFile(file);
-
-        // Update user resumeUrl
-        user.setResumeUrl(fileName);
-
-        // Parse resume PDF and extract details dynamically
+        // Parse resume PDF and extract details dynamically in-memory
         try {
             String extractedText = "";
             try (org.apache.pdfbox.pdmodel.PDDocument document = org.apache.pdfbox.Loader.loadPDF(file.getBytes())) {
@@ -107,48 +101,25 @@ public class CandidateServiceImpl implements CandidateService {
         }
 
         User updated = userRepository.save(user);
-        log.info("Resume successfully uploaded and mapped for candidate: {}", email);
+        log.info("Resume successfully parsed and candidate profile updated: {}", email);
         return portalMapper.toUserDto(updated);
     }
 
     @Override
-    public Resource downloadResume(Authentication authentication) {
+    public Resource downloadApplicationResume(Long applicationId, Authentication authentication) {
         String email = authentication.getName();
-        log.info("Downloading resume for candidate: {}", email);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        log.info("Candidate {} requesting download for application id: {}", email, applicationId);
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
 
-        if (user.getResumeUrl() == null || user.getResumeUrl().isEmpty()) {
-            throw new BadRequestException("No resume has been uploaded yet");
+        if (!application.getCandidate().getEmail().equals(email)) {
+            throw new com.jobportal.job_portal_backend.exception.ForbiddenException("Unauthorized access to application resume");
         }
 
-        return fileStorageService.loadFileAsResource(user.getResumeUrl());
-    }
-
-    @Override
-    public Resource downloadResumeByCandidateId(Long candidateId, Authentication authentication) {
-        log.info("Request by {} to download resume for candidate id: {}", authentication.getName(), candidateId);
-        User user = userRepository.findById(candidateId)
-                .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
-
-        if (user.getResumeUrl() == null || user.getResumeUrl().isEmpty()) {
-            throw new BadRequestException("Candidate has not uploaded a resume yet");
+        if (application.getResumeUrl() == null || application.getResumeUrl().isEmpty()) {
+            throw new BadRequestException("No resume uploaded for this application");
         }
 
-        return fileStorageService.loadFileAsResource(user.getResumeUrl());
-    }
-
-    @Override
-    @Transactional
-    public UserDto deleteResume(Authentication authentication) {
-        String email = authentication.getName();
-        log.info("Deleting resume for candidate: {}", email);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-        user.setResumeUrl(null);
-        User updated = userRepository.save(user);
-        log.info("Resume successfully deleted for candidate: {}", email);
-        return portalMapper.toUserDto(updated);
+        return fileStorageService.loadFileAsResource(application.getResumeUrl());
     }
 }

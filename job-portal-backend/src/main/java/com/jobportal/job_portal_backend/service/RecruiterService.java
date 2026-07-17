@@ -22,4 +22,6 @@ public interface RecruiterService {
     void updateStatus(Long applicationId, String status, Authentication authentication);
 
     void deleteCompany(Long companyId, Authentication authentication);
+
+    org.springframework.core.io.Resource downloadApplicationResume(Long applicationId, Authentication authentication);
 }

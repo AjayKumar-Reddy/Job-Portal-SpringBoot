@@ -84,11 +84,11 @@ public class RecruiterController {
         return ResponseEntity.ok("Job deleted");
     }
 
-    @GetMapping("/candidate/{candidateId}/resume")
-    public ResponseEntity<Resource> downloadCandidateResume(
-            @PathVariable Long candidateId,
+    @GetMapping("/resume/{applicationId}")
+    public ResponseEntity<Resource> downloadApplicationResume(
+            @PathVariable Long applicationId,
             Authentication authentication) {
-        Resource resource = candidateService.downloadResumeByCandidateId(candidateId, authentication);
+        Resource resource = recruiterService.downloadApplicationResume(applicationId, authentication);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")

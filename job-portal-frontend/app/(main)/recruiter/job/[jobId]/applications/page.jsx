@@ -12,7 +12,7 @@ function JobApplications({ jobId }) {
   const [jobTitle, setJobTitle] = useState(''); 
   const [loading, setLoading] = useState(true);
 
-  const handleViewResume = async (candidateId, candidateName) => {
+  const handleViewResume = async (applicationId, candidateName) => {
     const token = localStorage.getItem('token');
     if (!token) {
       toast.error("Session expired. Please log out and log in again.");
@@ -20,7 +20,7 @@ function JobApplications({ jobId }) {
     }
 
     try {
-      const response = await api.get(`/recruiter/candidate/${candidateId}/resume`, {
+      const response = await api.get(`/recruiter/resume/${applicationId}`, {
         responseType: 'blob'
       });
       const file = new Blob([response.data], { type: 'application/pdf' });
@@ -124,9 +124,9 @@ function JobApplications({ jobId }) {
                         <Mail className="flex-shrink-0 mr-1.5 h-4 w-4 text-[var(--color-accent-indigo-light)]" />
                         {app.candidate ? app.candidate.email : 'No email'}
                       </div>
-                      {app.candidate?.resumeUrl && (
+                      {app.resumeUrl && (
                         <button
-                          onClick={() => handleViewResume(app.candidate.id, app.candidate.name)}
+                          onClick={() => handleViewResume(app.id, app.candidate ? app.candidate.name : 'Candidate')}
                           className="mt-2 text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5 uppercase transition-all bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 rounded-lg active:scale-95"
                         >
                           <FileText className="h-3.5 w-3.5" />

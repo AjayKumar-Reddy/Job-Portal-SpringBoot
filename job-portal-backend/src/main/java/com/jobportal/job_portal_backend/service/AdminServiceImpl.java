@@ -65,4 +65,21 @@ public class AdminServiceImpl implements AdminService {
                 .map(portalMapper::toUserDto)
                 .toList();
     }
+
+    @Override
+    @Transactional
+    public void deleteUserById(Long id) {
+        log.info("Admin deleting user with id: {}", id);
+        com.jobportal.job_portal_backend.entity.User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (user.getRole() == com.jobportal.job_portal_backend.entity.Role.RECRUITER) {
+            log.info("User {} is a recruiter. Cascading deletion of their companies.", user.getEmail());
+            java.util.List<com.jobportal.job_portal_backend.entity.Company> companies = companyRepository.findByRecruiter(user);
+            companyRepository.deleteAll(companies);
+        }
+        
+        userRepository.delete(user);
+        log.info("User {} deleted successfully by admin", id);
+    }
 }

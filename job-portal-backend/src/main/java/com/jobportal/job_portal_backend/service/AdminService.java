@@ -9,4 +9,5 @@ public interface AdminService {
     void deleteCompanyById(Long id);
     List<CompanyDto> getAllCompanies();
     List<UserDto> getAllUsers();
+    void deleteUserById(Long id);
 }

@@ -17,7 +17,5 @@ public interface JobService {
 
     Page<JobResponse> getRecruiterJobs(Authentication authentication, Pageable pageable);
 
-    JobResponse apply(Long jobId, Authentication authentication);
-
     JobResponse getJobById(Long id);
 }
