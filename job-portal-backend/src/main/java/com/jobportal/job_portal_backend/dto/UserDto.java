@@ -23,4 +23,5 @@ public class UserDto {
     private String location;
     private String bio;
     private String resumeUrl;
+    private boolean profileVerified;
 }

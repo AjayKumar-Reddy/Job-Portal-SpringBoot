@@ -122,6 +122,11 @@ public class JobServiceImpl implements JobService {
         User candidate = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        if (candidate.getResumeUrl() == null || candidate.getResumeUrl().isEmpty()) {
+            log.warn("Apply failed: Candidate {} does not have a resume uploaded", email);
+            throw new BadRequestException("Your profile must be verified (resume uploaded) to apply for jobs.");
+        }
+
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found"));
 

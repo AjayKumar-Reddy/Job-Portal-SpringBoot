@@ -42,7 +42,10 @@ export default function Navbar() {
               <Link href="/jobs" className={navLinkClass('/jobs')}>Jobs</Link>
               
               {user?.role === 'CANDIDATE' && (
-                <Link href="/my-applications" className={navLinkClass('/my-applications')}>My Applications</Link>
+                <>
+                  <Link href="/my-applications" className={navLinkClass('/my-applications')}>My Applications</Link>
+                  <Link href="/ai-assistant" className={navLinkClass('/ai-assistant')}>AI Assistant</Link>
+                </>
               )}
               
               {user?.role === 'RECRUITER' && (
@@ -125,7 +128,10 @@ export default function Navbar() {
             <Link href="/" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-semibold text-slate-300 hover:bg-white/5 hover:border-[var(--color-accent-indigo-light)] hover:text-white">Home</Link>
             <Link href="/jobs" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-semibold text-slate-300 hover:bg-white/5 hover:border-[var(--color-accent-indigo-light)] hover:text-white">Jobs</Link>
             {user?.role === 'CANDIDATE' && (
-              <Link href="/my-applications" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-semibold text-slate-300 hover:bg-white/5 hover:border-[var(--color-accent-indigo-light)] hover:text-white">My Applications</Link>
+              <>
+                <Link href="/my-applications" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-semibold text-slate-300 hover:bg-white/5 hover:border-[var(--color-accent-indigo-light)] hover:text-white">My Applications</Link>
+                <Link href="/ai-assistant" className="block pl-3 pr-4 py-2 border-l-4 border-transparent text-base font-semibold text-slate-300 hover:bg-white/5 hover:border-[var(--color-accent-indigo-light)] hover:text-white">AI Assistant</Link>
+              </>
             )}
             {user?.role === 'RECRUITER' && (
               <>

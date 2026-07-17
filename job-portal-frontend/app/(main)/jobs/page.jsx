@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import api from '@/api/axios';
 import JobCard from '@/components/JobCard';
 import { Search, MapPin, Filter, X } from 'lucide-react';
 
 export default function Jobs() {
+  const { user } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [appliedJobIds, setAppliedJobIds] = useState(new Set());
   const [filters, setFilters] = useState({
     keyword: '',
     location: ''
@@ -35,8 +38,24 @@ export default function Jobs() {
     }
   };
 
+  // Fetch user's applied jobs to mark them
+  const fetchAppliedJobs = async () => {
+    if (!user || user.role !== 'CANDIDATE') return;
+    try {
+      const response = await api.get('/candidate/applications?size=1000');
+      const data = response.data;
+      const content = data.content || data || [];
+      const ids = new Set(content.map(app => app.job?.id).filter(Boolean));
+      setAppliedJobIds(ids);
+    } catch (error) {
+      // Silently fail — non-critical
+      console.error("Failed to fetch applied jobs", error);
+    }
+  };
+
   useEffect(() => {
     fetchJobs();
+    fetchAppliedJobs();
   }, []); // Initial load
 
   const handleSearch = (e) => {
@@ -133,7 +152,7 @@ export default function Jobs() {
         ) : jobs.length > 0 ? (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
              {jobs.map(job => (
-                <JobCard key={job.id} job={job} />
+                <JobCard key={job.id} job={job} isApplied={appliedJobIds.has(job.id)} />
             ))}
           </div>
         ) : (

@@ -38,6 +38,11 @@ public class ApplicationServiceImpl implements ApplicationService {
                     return new ResourceNotFoundException("User not found");
                 });
 
+        if (candidate.getResumeUrl() == null || candidate.getResumeUrl().isEmpty()) {
+            log.warn("Apply failed: Candidate {} does not have a resume uploaded", email);
+            throw new BadRequestException("Your profile must be verified (resume uploaded) to apply for jobs.");
+        }
+
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> {
                     log.warn("Apply failed: Job id {} not found", jobId);
