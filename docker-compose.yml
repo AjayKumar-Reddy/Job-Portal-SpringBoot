@@ -74,6 +74,8 @@ services:
       SPRING_DATA_REDIS_PASSWORD: ""
       SPRING_DATA_REDIS_SSL: "false"
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      GMAIL_USER: ${GMAIL_USER}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
