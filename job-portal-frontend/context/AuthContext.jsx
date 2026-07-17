@@ -61,10 +61,21 @@ export const AuthProvider = ({ children }) => {
       }
   }
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
-    toast.success('Logged out');
+  const logout = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        await authApi.post('/logout', {}, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+    } catch (error) {
+      console.error("Logout backend request failed", error);
+    } finally {
+      localStorage.removeItem('token');
+      setUser(null);
+      toast.success('Logged out');
+    }
   };
 
   return (

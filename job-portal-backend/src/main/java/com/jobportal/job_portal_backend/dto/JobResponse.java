@@ -5,9 +5,12 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+import java.io.Serializable;
+
 @Data
 @Builder
-public class JobResponse {
+public class JobResponse implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     private Long id;
     private String title;

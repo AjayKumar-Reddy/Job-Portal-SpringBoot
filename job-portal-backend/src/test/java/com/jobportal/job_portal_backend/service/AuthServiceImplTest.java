@@ -39,6 +39,9 @@ class AuthServiceImplTest {
     @Mock
     private PortalMapper portalMapper;
 
+    @Mock
+    private com.jobportal.job_portal_backend.security.TokenBlacklistService tokenBlacklistService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -110,5 +113,16 @@ class AuthServiceImplTest {
         when(passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())).thenReturn(false);
 
         assertThrows(BadRequestException.class, () -> authService.login(loginRequest));
+    }
+
+    @Test
+    void logout_Success() {
+        String token = "dummyToken";
+        when(jwtUtil.getRemainingExpiryMs(token)).thenReturn(5000L);
+
+        authService.logout(token);
+
+        verify(jwtUtil, times(1)).getRemainingExpiryMs(token);
+        verify(tokenBlacklistService, times(1)).blacklistToken(token, 5000L);
     }
 }
