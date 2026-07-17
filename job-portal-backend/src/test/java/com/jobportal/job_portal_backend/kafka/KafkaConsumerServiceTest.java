@@ -28,11 +28,14 @@ public class KafkaConsumerServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private com.jobportal.job_portal_backend.service.NotificationService notificationService;
+
     private KafkaConsumerService kafkaConsumerService;
 
     @BeforeEach
     void setUp() {
-        kafkaConsumerService = new KafkaConsumerService(emailService, userRepository);
+        kafkaConsumerService = new KafkaConsumerService(emailService, userRepository, notificationService);
     }
 
     @Test

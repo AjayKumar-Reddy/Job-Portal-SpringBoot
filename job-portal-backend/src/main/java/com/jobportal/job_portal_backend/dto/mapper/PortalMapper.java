@@ -73,4 +73,17 @@ public class PortalMapper {
         dto.setCandidate(toUserDto(app.getCandidate()));
         return dto;
     }
+
+    public NotificationResponse toNotificationResponse(com.jobportal.job_portal_backend.entity.Notification notification) {
+        if (notification == null) {
+            return null;
+        }
+        return NotificationResponse.builder()
+                .id(notification.getId())
+                .title(notification.getTitle())
+                .message(notification.getMessage())
+                .read(notification.isRead())
+                .createdAt(notification.getCreatedAt())
+                .build();
+    }
 }

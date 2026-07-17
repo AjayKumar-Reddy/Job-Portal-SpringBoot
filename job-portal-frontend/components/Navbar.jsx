@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { LogOut, Sun, Moon, Menu, X, User } from 'lucide-react';
 import { useState } from 'react';
+import NotificationDropdown from '@/components/NotificationDropdown';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -73,6 +74,7 @@ export default function Navbar() {
                 <span className="text-sm font-medium text-slate-300">
                   Hello, <span className="text-[var(--color-accent-indigo-light)] font-bold">{user.name}</span>
                 </span>
+                <NotificationDropdown />
                 <Link href="/profile" className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-white/5 transition-colors focus:outline-none" title="My Profile">
                   <User className="h-5 w-5" />
                 </Link>
@@ -98,9 +100,10 @@ export default function Navbar() {
           
           {/* Mobile menu button */}
           <div className="-mr-2 flex items-center sm:hidden">
+            {user && <NotificationDropdown />}
             <button
               onClick={toggleTheme}
-              className="mr-2 p-2 rounded-full text-slate-400 hover:bg-white/5 transition-colors"
+              className="mx-2 p-2 rounded-full text-slate-400 hover:bg-white/5 transition-colors"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </button>
