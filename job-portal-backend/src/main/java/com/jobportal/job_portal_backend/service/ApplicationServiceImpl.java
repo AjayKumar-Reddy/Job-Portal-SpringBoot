@@ -9,6 +9,8 @@ import com.jobportal.job_portal_backend.exception.ResourceNotFoundException;
 import com.jobportal.job_portal_backend.repository.ApplicationRepository;
 import com.jobportal.job_portal_backend.repository.JobRepository;
 import com.jobportal.job_portal_backend.repository.UserRepository;
+import com.jobportal.job_portal_backend.kafka.event.JobApplicationEvent;
+import com.jobportal.job_portal_backend.kafka.producer.KafkaProducerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationRepository applicationRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
+    private final KafkaProducerService kafkaProducerService;
 
     @Override
     @Transactional
@@ -52,8 +55,27 @@ public class ApplicationServiceImpl implements ApplicationService {
         application.setStatus(ApplicationStatus.APPLIED);
         application.setAppliedAt(LocalDateTime.now());
 
-        applicationRepository.save(application);
+        Application savedApp = applicationRepository.save(application);
         log.info("Candidate {} successfully applied for job id {}", email, jobId);
+
+        // Publish event to Kafka topic 'job-applications'
+        try {
+            String recruiterEmail = null;
+            if (job.getCompany() != null && job.getCompany().getRecruiter() != null) {
+                recruiterEmail = job.getCompany().getRecruiter().getEmail();
+            }
+            JobApplicationEvent event = JobApplicationEvent.builder()
+                    .jobId(job.getId())
+                    .jobTitle(job.getTitle())
+                    .candidateName(candidate.getName())
+                    .candidateEmail(candidate.getEmail())
+                    .recruiterEmail(recruiterEmail)
+                    .appliedAt(savedApp.getAppliedAt())
+                    .build();
+            kafkaProducerService.sendJobApplicationEvent(event);
+        } catch (Exception e) {
+            log.error("Failed to publish JobApplicationEvent to Kafka on job application", e);
+        }
 
         return "Applied successfully";
     }

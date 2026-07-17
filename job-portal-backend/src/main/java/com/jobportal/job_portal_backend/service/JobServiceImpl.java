@@ -11,6 +11,9 @@ import com.jobportal.job_portal_backend.repository.ApplicationRepository;
 import com.jobportal.job_portal_backend.repository.CompanyRepository;
 import com.jobportal.job_portal_backend.repository.JobRepository;
 import com.jobportal.job_portal_backend.repository.UserRepository;
+import com.jobportal.job_portal_backend.kafka.event.JobApplicationEvent;
+import com.jobportal.job_portal_backend.kafka.event.NewJobEvent;
+import com.jobportal.job_portal_backend.kafka.producer.KafkaProducerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -33,6 +36,7 @@ public class JobServiceImpl implements JobService {
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
     private final PortalMapper portalMapper;
+    private final KafkaProducerService kafkaProducerService;
 
     @Override
     @Transactional
@@ -64,6 +68,22 @@ public class JobServiceImpl implements JobService {
 
         Job saved = jobRepository.save(job);
         log.info("Job successfully created with id: {}", saved.getId());
+
+        // Publish event to Kafka topic 'new-jobs'
+        try {
+            NewJobEvent event = NewJobEvent.builder()
+                    .jobId(saved.getId())
+                    .jobTitle(saved.getTitle())
+                    .companyName(company.getName())
+                    .location(saved.getLocation())
+                    .salary(saved.getSalary())
+                    .postedAt(saved.getCreatedAt())
+                    .build();
+            kafkaProducerService.sendNewJobEvent(event);
+        } catch (Exception e) {
+            log.error("Failed to publish NewJobEvent to Kafka on job creation", e);
+        }
+
         return portalMapper.toJobResponse(saved);
     }
 
@@ -117,8 +137,27 @@ public class JobServiceImpl implements JobService {
                 .appliedAt(LocalDateTime.now())
                 .build();
 
-        applicationRepository.save(application);
+        Application savedApp = applicationRepository.save(application);
         log.info("Candidate {} successfully applied for job {}", email, jobId);
+
+        // Publish event to Kafka topic 'job-applications'
+        try {
+            String recruiterEmail = null;
+            if (job.getCompany() != null && job.getCompany().getRecruiter() != null) {
+                recruiterEmail = job.getCompany().getRecruiter().getEmail();
+            }
+            JobApplicationEvent event = JobApplicationEvent.builder()
+                    .jobId(job.getId())
+                    .jobTitle(job.getTitle())
+                    .candidateName(candidate.getName())
+                    .candidateEmail(candidate.getEmail())
+                    .recruiterEmail(recruiterEmail)
+                    .appliedAt(savedApp.getAppliedAt())
+                    .build();
+            kafkaProducerService.sendJobApplicationEvent(event);
+        } catch (Exception e) {
+            log.error("Failed to publish JobApplicationEvent to Kafka on job application", e);
+        }
 
         return portalMapper.toJobResponse(job);
     }
