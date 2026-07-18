@@ -20,7 +20,7 @@ function JobApplications({ jobId }) {
     }
 
     try {
-      const response = await api.get(`/recruiter/resume/${applicationId}`, {
+      const response = await api.get(`/recruiter/applications/${applicationId}/resume`, {
         responseType: 'blob'
       });
       const file = new Blob([response.data], { type: 'application/pdf' });
@@ -35,7 +35,7 @@ function JobApplications({ jobId }) {
   useEffect(() => {
     const fetchApplications = async () => {
       try {
-        const response = await api.get(`/recruiter/applications/${jobId}`);
+        const response = await api.get(`/recruiter/jobs/${jobId}/applications`);
         if (response.data && response.data.content) {
             setApplications(response.data.content);
         } else if (Array.isArray(response.data)) {

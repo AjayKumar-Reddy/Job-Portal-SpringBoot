@@ -41,7 +41,7 @@ function CreateCompany() {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post('/recruiter/company', formData);
+      await api.post('/recruiter/companies', formData);
       toast.success("Company profile created successfully!");
       setFormData({ name: '', description: '', location: '' });
       fetchCompanies(); 
@@ -64,7 +64,7 @@ function CreateCompany() {
 
       setIsDeleting(true);
       try {
-          await api.delete(`/recruiter/company/${companyToDelete.id}`);
+          await api.delete(`/recruiter/companies/${companyToDelete.id}`);
           toast.success("Company deleted successfully");
           setCompanies(companies.filter(c => c.id !== companyToDelete.id));
       } catch (error) {

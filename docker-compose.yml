@@ -1,22 +1,6 @@
 version: '3.8'
 
 services:
-  db:
-    image: mysql:8.0
-    container_name: job-portal-db
-    ports:
-      - "3306:3306"
-    environment:
-      MYSQL_DATABASE: job_portal
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$${DB_PASSWORD}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   redis:
     image: redis:7-alpine
     container_name: job-portal-redis
@@ -54,50 +38,201 @@ services:
       timeout: 5s
       retries: 5
 
-  backend:
+  eureka-server:
     build:
       context: ./job-portal-backend
-      dockerfile: Dockerfile
-    container_name: job-portal-backend
+      dockerfile: eureka-server/Dockerfile
+    container_name: eureka-server
+    hostname: eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8761/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  api-gateway:
+    build:
+      context: ./job-portal-backend
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    hostname: api-gateway
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      HOSTNAME: api-gateway
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: ./job-portal-backend
+      dockerfile: user-service/Dockerfile
+    container_name: user-service
+    hostname: user-service
+    ports:
+      - "8081:8081"
+    environment:
+      HOSTNAME: user-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: 86400000
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       APP_FRONTEND_OAUTH2_REDIRECT_URL: http://localhost:3000/oauth-success
       APP_UPLOAD_DIR: /app/uploads/resumes
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_PASSWORD: ""
-      SPRING_DATA_REDIS_SSL: "false"
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      GMAIL_USER: ${GMAIL_USER}
-      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD}
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
     depends_on:
-      db:
+      redis:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    volumes:
+      - resumes_data:/app/uploads/resumes
+
+  job-service:
+    build:
+      context: ./job-portal-backend
+      dockerfile: job-service/Dockerfile
+    container_name: job-service
+    hostname: job-service
+    ports:
+      - "8082:8082"
+    environment:
+      HOSTNAME: job-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: 86400000
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    depends_on:
       redis:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  application-service:
+    build:
+      context: ./job-portal-backend
+      dockerfile: application-service/Dockerfile
+    container_name: application-service
+    hostname: application-service
+    ports:
+      - "8083:8083"
+    environment:
+      HOSTNAME: application-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: 86400000
+      APP_UPLOAD_DIR: /app/uploads/resumes
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
     volumes:
       - resumes_data:/app/uploads/resumes
+
+  notification-service:
+    build:
+      context: ./job-portal-backend
+      dockerfile: notification-service/Dockerfile
+    container_name: notification-service
+    hostname: notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      HOSTNAME: notification-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: 86400000
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      GMAIL_USER: ${GMAIL_USER}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  ai-service:
+    build:
+      context: ./job-portal-backend
+      dockerfile: ai-service/Dockerfile
+    container_name: ai-service
+    hostname: ai-service
+    ports:
+      - "8085:8085"
+    environment:
+      HOSTNAME: ai-service
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/job_portal?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: 86400000
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ""
+      SPRING_DATA_REDIS_SSL_ENABLED: "false"
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    depends_on:
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
 
   frontend:
     build:
       context: ./job-portal-frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://api-gateway:8080
     container_name: job-portal-frontend
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_API_BASE_URL: http://api-gateway:8080
     depends_on:
-      - backend
+      - api-gateway
 
 volumes:
-  mysql_data:
   resumes_data:
