@@ -33,11 +33,23 @@ public class RecruiterController {
     public ResponseEntity<Void> updateStatus(
             @PathVariable Long applicationId,
             @RequestParam(value = "status", required = false) String statusParam,
-            @RequestBody(required = false) java.util.Map<String, String> request,
+            jakarta.servlet.http.HttpServletRequest httpRequest,
             Authentication authentication) {
         String status = statusParam;
-        if ((status == null || status.isBlank()) && request != null) {
-            status = request.get("status");
+        if (status == null || status.isBlank()) {
+            status = httpRequest.getParameter("status");
+        }
+        if ((status == null || status.isBlank()) && httpRequest.getContentType() != null 
+                && httpRequest.getContentType().contains("application/json")) {
+            try {
+                java.util.Map<String, String> body = new com.fasterxml.jackson.databind.ObjectMapper()
+                        .readValue(httpRequest.getInputStream(), java.util.Map.class);
+                if (body != null) {
+                    status = body.get("status");
+                }
+            } catch (Exception e) {
+                // Ignore parse errors
+            }
         }
         if (status == null || status.isBlank()) {
             return ResponseEntity.badRequest().build();
