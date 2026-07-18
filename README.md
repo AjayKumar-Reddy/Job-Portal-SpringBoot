@@ -222,7 +222,7 @@ Create a `.env` file in the root directory:
 ```env
 # Database Configuration
 SPRING_DATASOURCE_USERNAME=root
-SPRING_DATASOURCE_PASSWORD=mals201005@sql
+SPRING_DATASOURCE_PASSWORD=your_database_password
 
 # Security Config
 JWT_SECRET=your_super_secret_key_that_is_at_least_256_bits_long
