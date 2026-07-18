@@ -7,9 +7,12 @@ import com.jobportal.job_portal_backend.exception.ResourceNotFoundException;
 import com.jobportal.job_portal_backend.repository.CompanyRepository;
 import com.jobportal.job_portal_backend.repository.JobRepository;
 import com.jobportal.job_portal_backend.repository.UserRepository;
+import com.jobportal.job_portal_backend.repository.NotificationRepository;
+import com.jobportal.job_portal_backend.repository.ApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +26,8 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
     private final JobRepository jobRepository;
     private final CompanyRepository companyRepository;
+    private final NotificationRepository notificationRepository;
+    private final ApplicationRepository applicationRepository;
     private final PortalMapper portalMapper;
 
     @Override
@@ -73,12 +78,42 @@ public class AdminServiceImpl implements AdminService {
         com.jobportal.job_portal_backend.entity.User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (user.getRole() == com.jobportal.job_portal_backend.entity.Role.RECRUITER) {
-            log.info("User {} is a recruiter. Cascading deletion of their companies.", user.getEmail());
-            java.util.List<com.jobportal.job_portal_backend.entity.Company> companies = companyRepository.findByRecruiter(user);
+        // 1. Delete all notifications sent to this user
+        java.util.List<com.jobportal.job_portal_backend.entity.Notification> notifications = 
+                notificationRepository.findByRecipientIdOrderByCreatedAtDesc(id);
+        notificationRepository.deleteAll(notifications);
+
+        // 2. Cascade delete based on user role
+        if (user.getRole() == com.jobportal.job_portal_backend.entity.Role.CANDIDATE) {
+            log.info("User {} is a candidate. Deleting job applications.", user.getEmail());
+            org.springframework.data.domain.Page<com.jobportal.job_portal_backend.entity.Application> apps = 
+                    applicationRepository.findByCandidateId(id, PageRequest.of(0, Integer.MAX_VALUE));
+            applicationRepository.deleteAll(apps.getContent());
+
+        } else if (user.getRole() == com.jobportal.job_portal_backend.entity.Role.RECRUITER) {
+            log.info("User {} is a recruiter. Deleting their jobs, applications, and companies.", user.getEmail());
+            
+            // Fetch all jobs of this recruiter
+            org.springframework.data.domain.Page<com.jobportal.job_portal_backend.entity.Job> jobs = 
+                    jobRepository.findByRecruiterId(id, PageRequest.of(0, Integer.MAX_VALUE));
+            
+            for (com.jobportal.job_portal_backend.entity.Job job : jobs.getContent()) {
+                // Delete all applications submitted to this job
+                org.springframework.data.domain.Page<com.jobportal.job_portal_backend.entity.Application> jobApps = 
+                        applicationRepository.findByJobId(job.getId(), PageRequest.of(0, Integer.MAX_VALUE));
+                applicationRepository.deleteAll(jobApps.getContent());
+            }
+            
+            // Delete all jobs
+            jobRepository.deleteAll(jobs.getContent());
+
+            // Delete all companies owned by this recruiter
+            java.util.List<com.jobportal.job_portal_backend.entity.Company> companies = 
+                    companyRepository.findByRecruiter(user);
             companyRepository.deleteAll(companies);
         }
-        
+
+        // 3. Finally, delete the user
         userRepository.delete(user);
         log.info("User {} deleted successfully by admin", id);
     }
