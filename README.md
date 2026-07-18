@@ -138,7 +138,38 @@ All client requests must go through the API Gateway at `http://localhost:8080`.
 ## 🛠️ Infrastructure & Data Design
 
 ### Asynchronous Event Flow (Kafka)
-We use a Kafka topic `application-status-updates` to propagate changes asynchronously from the `application-service` to the `notification-service`:
+The platform utilizes Apache Kafka to decouple transactional actions from time-consuming notification dispatches (emails and database entries). We have configured three dedicated topics:
+
+#### 1. Job Application Notifications (`job-applications` topic)
+*   **Trigger:** When a candidate applies for a job in `application-service`.
+*   **Payload Schema (`JobApplicationEvent`):**
+    ```json
+    {
+      "jobId": 17,
+      "jobTitle": "Software Engineer",
+      "candidateEmail": "candidate@example.com",
+      "candidateName": "John Doe",
+      "recruiterEmail": "recruiter@example.com"
+    }
+    ```
+*   **Flow:** Candidate applies -> `application-service` sends event -> `notification-service` consumes event -> notifies recruiter via database alert & emails application details.
+
+#### 2. New Job Post Broadcasts (`new-jobs` topic)
+*   **Trigger:** When a recruiter creates a new job posting in `job-service`.
+*   **Payload Schema (`NewJobEvent`):**
+    ```json
+    {
+      "jobId": 17,
+      "jobTitle": "Software Engineer",
+      "companyName": "Tech Corp",
+      "location": "Remote",
+      "salary": 120000.0
+    }
+    ```
+*   **Flow:** Recruiter posts job -> `job-service` sends event -> `notification-service` consumes event -> broadcasts database alerts & job detail emails to all registered candidates.
+
+#### 3. Application Status Updates (`application-status-updates` topic)
+*   **Trigger:** When a recruiter updates an applicant's lifecycle status in `application-service`.
 *   **Payload Schema (`ApplicationStatusEvent`):**
     ```json
     {
@@ -150,13 +181,21 @@ We use a Kafka topic `application-status-updates` to propagate changes asynchron
       "companyName": "Tech Corp"
     }
     ```
-*   **Flow:** Recruiter sets status -> `application-service` publishes to Kafka -> HTTP response completes -> `notification-service` consumes -> saves notification -> sends SMTP email.
+*   **Flow:** Recruiter updates status -> `application-service` sends event -> `notification-service` consumes event -> sends database alert & update email (e.g., Shortlisted/Rejected notification) to candidate.
 
-### Distributed Caching (Redis)
-*   **Read Caching:** Placed over high-traffic endpoints in `job-service` using Spring Cache:
-    *   Cache Name: `jobs`
-    *   Dynamic Eviction: Any create, update, or delete operation invokes `@CacheEvict(value = "jobs", allEntries = true)` to ensure consistency.
-*   **Logout Blacklisting:** Tokens are added to Redis on logout with a TTL set to the token's remaining time-to-live.
+### Distributed Caching & Token Security (Redis)
+The application leverages **Redis** for two critical mechanisms, configured via `RedisConfig.java` and `@EnableCaching`:
+
+#### 1. API Caching (Read Optimization)
+*   **Default Configuration:** Spring Cache Manager caches objects with a default **10-minute TTL** and disables null caching to prevent negative cache pollution.
+*   **Custom Jobs Cache:** The `"jobs"` cache (for high-traffic job searches) is overridden with a **5-minute TTL** for faster updates.
+*   **Dynamic Eviction:** To keep cached data fresh, creating, updating, or deleting any job/company triggers a cache eviction event using `@CacheEvict(value = "jobs", allEntries = true)`.
+*   **Key Serialization:** Keys are managed via `StringRedisSerializer` to avoid binary prefix mismatches.
+
+#### 2. Stateless JWT Blacklisting (Logout Security)
+*   **Mechanism:** When a user logs out, the backend writes the JWT to Redis with a TTL matching the token's remaining lifespan.
+*   **Template Setup:** The system uses a customized `RedisTemplate<String, Object>` where keys, values, hash keys, and hash values are all serialized via `StringRedisSerializer` to allow efficient string matching.
+*   **Security Filter Validation:** For every incoming request, the stateless `JwtAuthenticationFilter` checks if the token exists in Redis. If found, it blocks execution as unauthorized.
 
 ### Cascading Delete Chain (MySQL)
 To delete a recruiter or candidate user without triggering foreign key constraint violations, `user-service` performs programmatic deletions inside a `@Transactional` block:
@@ -197,33 +236,42 @@ GITHUB_CLIENT_SECRET=your_github_client_secret
 GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
-### 2. Build and Start Backend Services (Docker Compose)
-Run the following commands from the project root to compile the Jars inside a Java 21 container and launch the services:
+### 2. Build and Start the Platform (Docker Compose)
+The entire platform—including all 5 Java microservices, the API Gateway, Eureka Registry, databases, event brokers, and the Next.js frontend—is fully orchestrated via Docker Compose.
+
+Run the following commands from the project root directory:
 
 ```bash
-# 1. Compile the microservices
+# 1. Compile the backend microservices inside a Java 21 container
 docker run --rm -v ~/.m2:/root/.m2 -v "$PWD:/app" -w /app/job-portal-backend eclipse-temurin:21-jdk-alpine ./mvnw clean package -DskipTests
 
-# 2. Spin up the environment
+# 2. Build and spin up all containers (including frontend)
 docker compose up -d --build
 ```
 
-This starts MySQL, Redis, Zookeeper, Kafka, Eureka Server, API Gateway, and the 5 domain microservices.
+This command automatically builds the Java microservice jars and the Next.js frontend image, then boots the following containers:
+*   **Infrastructure:** MySQL 8, Redis 7, Zookeeper, Apache Kafka.
+*   **Routing/Registry:** Eureka Server, API Gateway.
+*   **Microservices:** `user-service`, `job-service`, `application-service`, `notification-service`, `ai-service`.
+*   **Frontend Client:** `job-portal-frontend` (Mapped to Port `3000`).
 
-### 3. Start Frontend Client
-1.  Navigate to the frontend folder:
+Once the stack is initialized, open your browser and navigate directly to `http://localhost:3000`.
+
+---
+
+### 💡 Optional: Running Frontend Locally (Outside Docker)
+If you want to run the frontend locally for rapid UI hot-reloading:
+1.  Stop the dockerized frontend container:
+    ```bash
+    docker compose stop job-portal-frontend
+    ```
+2.  Navigate to the frontend folder and start the dev server:
     ```bash
     cd job-portal-frontend
-    ```
-2.  Install packages:
-    ```bash
     npm install
-    ```
-3.  Launch Next.js in development mode:
-    ```bash
     npm run dev
     ```
-4.  Open your browser and navigate to `http://localhost:3000`.
+    The local dev client is now active at `http://localhost:3000` and points to the dockerized API Gateway at `http://localhost:8080`.
 
 ---
 
