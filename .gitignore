@@ -10,3 +10,6 @@ job-portal-backend/uploads/resumes/*
 .env.local
 .env.development
 .env.production
+
+# Interview Prep
+INTERVIEW_PREP.md
