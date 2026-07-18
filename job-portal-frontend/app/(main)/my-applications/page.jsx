@@ -5,10 +5,25 @@ import api from '@/api/axios';
 import Link from 'next/link';
 import { Briefcase, Clock } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import toast from 'react-hot-toast';
 
 function MyApplications() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const handleViewResume = async (applicationId) => {
+    try {
+      const response = await api.get(`/candidate/resume/${applicationId}`, {
+        responseType: 'blob'
+      });
+      const file = new Blob([response.data], { type: 'application/pdf' });
+      const fileURL = URL.createObjectURL(file);
+      window.open(fileURL);
+    } catch (error) {
+      console.error("Failed to fetch application resume", error);
+      toast.error("Failed to load resume for this application");
+    }
+  };
 
   useEffect(() => {
     const fetchApplications = async () => {
@@ -78,11 +93,21 @@ function MyApplications() {
                          Applied on {new Date(app.appliedAt).toLocaleDateString()}
                        </p>
                        
-                       {app.job?.id && (
-                              <Link href={`/jobs/${app.job.id}`} className="inline-flex items-center px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl text-xs font-semibold text-white uppercase transition active:scale-[0.98]">
-                                  View Job
-                              </Link>
-                          )}
+                       <div className="flex items-center gap-2">
+                         {app.resumeUrl && (
+                           <button
+                             onClick={() => handleViewResume(app.id)}
+                             className="inline-flex items-center px-4 py-2 bg-indigo-500/10 hover:bg-indigo-500/25 border border-indigo-500/30 rounded-xl text-xs font-semibold text-indigo-400 uppercase transition active:scale-[0.98]"
+                           >
+                             View Resume
+                           </button>
+                         )}
+                         {app.job?.id && (
+                                <Link href={`/jobs/${app.job.id}`} className="inline-flex items-center px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/15 rounded-xl text-xs font-semibold text-white uppercase transition active:scale-[0.98]">
+                                    View Job
+                                </Link>
+                            )}
+                       </div>
                  </div>
               </div>
             ))}

@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:3000"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        # More specific routes first
+        - id: user-service-resume-upload
+          uri: lb://user-service
+          predicates:
+            - Path=/api/candidate/resume/upload/**
+
+        - id: user-service-profile-resume
+          uri: lb://user-service
+          predicates:
+            - Path=/api/candidate/resume
+            - Method=GET
+
+        - id: application-service
+          uri: lb://application-service
+          predicates:
+            - Path=/api/candidate/apply/**, /api/candidate/applications/**, /api/candidate/resume/*, /api/recruiter/jobs/*/applications/**, /api/recruiter/applications/**, /api/recruiter/resume/*
+
+        - id: job-service
+          uri: lb://job-service
+          predicates:
+            - Path=/api/jobs/**, /api/recruiter/companies/**, /api/recruiter/company/**, /api/recruiter/jobs/**, /api/recruiter/job/**
+
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/auth/**, /api/auth/**, /api/admin/**, /api/candidate/profile/**, /api/candidate/resume/upload/**, /api/candidate/resume, /oauth2/**, /login/**
+
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/notifications/**
+
+        - id: ai-service
+          uri: lb://ai-service
+          predicates:
+            - Path=/api/ai/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:api-gateway}

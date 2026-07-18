@@ -15,7 +15,8 @@ function Profile() {
     email: user?.email || '',
     mobile: user?.mobile || '', 
     location: user?.location || '',
-    bio: user?.bio || ''
+    bio: user?.bio || '',
+    skills: user?.skills || ''
   });
   
   const [selectedFile, setSelectedFile] = useState(null);
@@ -28,7 +29,8 @@ function Profile() {
         email: user.email || '',
         mobile: user.mobile || '',
         location: user.location || '',
-        bio: user.bio || ''
+        bio: user.bio || '',
+        skills: user.skills || ''
       });
     }
   }, [user]);
@@ -57,8 +59,8 @@ function Profile() {
 
       const response = await api.post('/candidate/resume/upload', formData);
       
-      setUser({ ...user, resumeUrl: response.data.resumeUrl });
-      toast.success("Resume uploaded successfully!");
+      setUser({ ...user, ...response.data });
+      toast.success("Resume uploaded and parsed successfully!");
       setSelectedFile(null);
     } catch (error) {
       console.error("Failed to upload resume", error);
@@ -88,6 +90,8 @@ function Profile() {
       toast.error("Failed to download resume.");
     }
   };
+
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -127,15 +131,9 @@ function Profile() {
             <h1 className="text-3xl font-black text-white uppercase tracking-tight">My Profile</h1>
             <p className="text-slate-400 font-medium">Manage your personal information</p>
             {user?.role === 'CANDIDATE' && (
-              user.resumeUrl ? (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full mt-3 uppercase tracking-wider">
-                  <CheckCircle className="w-3.5 h-3.5" /> Verified Profile
-                </div>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black bg-amber-500/10 border border-amber-500/30 text-amber-500 rounded-full mt-3 uppercase tracking-wider">
-                  <AlertCircle className="w-3.5 h-3.5" /> Unverified Profile (Upload Resume to Apply)
-                </div>
-              )
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 rounded-full mt-3 uppercase tracking-wider">
+                Candidate Account
+              </div>
             )}
         </div>
 
@@ -222,6 +220,23 @@ function Profile() {
             </div>
           </div>
 
+          {/* Skills */}
+          {user?.role === 'CANDIDATE' && (
+            <div>
+              <label className="block text-sm font-bold text-slate-300 mb-1.5 uppercase">Skills (Comma separated)</label>
+              <div className="relative">
+                  <input
+                    type="text"
+                    name="skills"
+                    value={formData.skills}
+                    onChange={handleChange}
+                    className="block w-full px-3 py-3 bg-slate-900 border border-white/10 rounded-xl focus:border-[var(--color-accent-indigo-light)] focus:ring-1 focus:ring-[var(--color-accent-indigo-light)] outline-none text-white placeholder-slate-500 transition-all font-medium"
+                    placeholder="e.g. Java, React, SQL, Spring Boot"
+                  />
+              </div>
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={loading}
@@ -238,10 +253,10 @@ function Profile() {
             <div className="space-y-4">
               <h2 className="text-xl font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <FileText className="h-5 w-5 text-[var(--color-accent-indigo-light)]" />
-                Resume / CV
+                Import Profile from Resume (Autofill)
               </h2>
               <p className="text-slate-400 text-sm font-medium">
-                Upload your resume in PDF format (Max 5MB) so recruiters can view it when you apply for jobs.
+                Upload your resume PDF to instantly extract and pre-fill your bio, skills, location, mobile, and full name.
               </p>
               
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
@@ -265,28 +280,9 @@ function Profile() {
                   disabled={uploading || !selectedFile}
                   className="inline-flex justify-center items-center py-3 px-6 rounded-xl text-sm font-bold text-white bg-[var(--color-accent-indigo)] hover:bg-[var(--color-accent-indigo-hover)] transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {uploading ? 'Uploading...' : 'Upload'}
+                  {uploading ? 'Importing...' : 'IMPORT PROFILE'}
                 </button>
               </div>
-
-              {user?.resumeUrl && (
-                <div className="flex items-center justify-between p-4 bg-slate-900/50 border border-white/5 rounded-xl">
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-6 w-6 text-green-400" />
-                    <div>
-                      <p className="text-sm font-bold text-white uppercase">Resume Uploaded</p>
-                      <p className="text-xs text-slate-500 font-medium">Ready to be shared with recruiters</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDownloadResume}
-                    className="inline-flex justify-center items-center py-2 px-4 rounded-xl text-xs font-bold text-green-400 border border-green-500/30 bg-green-500/10 hover:bg-green-500/20 transition-all active:scale-[0.98]"
-                  >
-                    View Resume
-                  </button>
-                </div>
-              )}
             </div>
           </>
         )}

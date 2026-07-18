@@ -45,7 +45,7 @@ function MyJobs() {
 
       setIsDeleting(true);
       try {
-          await api.delete(`/recruiter/job/${jobToDelete.id}`);
+          await api.delete(`/recruiter/jobs/${jobToDelete.id}`);
           setJobs(jobs.filter(j => j.id !== jobToDelete.id));
           toast.success("Job deleted successfully");
       } catch (error) {

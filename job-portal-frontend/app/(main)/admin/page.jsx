@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import api from '@/api/axios';
 import { Trash2, Building, Briefcase } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -76,7 +77,15 @@ function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-black text-white uppercase tracking-tight">Admin Dashboard</h1>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 className="text-3xl font-black text-white uppercase tracking-tight">Admin Dashboard</h1>
+        <Link
+          href="/admin/users"
+          className="inline-flex justify-center items-center py-2.5 px-5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition-all active:scale-[0.98] shadow-lg shadow-rose-900/20"
+        >
+          Users Directory
+        </Link>
+      </div>
 
       {/* Tabs */}
       <div className="border-b border-white/10 mb-6">

@@ -16,7 +16,8 @@ function CreateJob() {
     location: '',
     salary: '',
     jobType: 'FULL_TIME',
-    companyId: ''
+    companyId: '',
+    requiredSkills: ''
   });
   
   const [companies, setCompanies] = useState([]);
@@ -157,6 +158,19 @@ function CreateJob() {
                     <option value="INTERNSHIP">Internship</option>
                 </select>
               </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-bold text-slate-300 mb-1.5 uppercase">Required Skills (Comma separated)</label>
+            <div className="mt-1">
+              <input
+                type="text"
+                value={formData.requiredSkills}
+                onChange={e => setFormData({...formData, requiredSkills: e.target.value})}
+                className="block w-full px-3 py-3 bg-slate-900 border border-white/10 rounded-xl focus:border-[var(--color-accent-indigo-light)] focus:ring-1 focus:ring-[var(--color-accent-indigo-light)] outline-none text-white placeholder-slate-500 transition-all sm:text-sm font-medium"
+                placeholder="e.g. Java, React, Docker, Spring Boot"
+              />
+            </div>
           </div>
 
           <div>

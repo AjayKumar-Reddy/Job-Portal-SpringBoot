@@ -1,41 +1,36 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api', // Proxy will handle it
+  baseURL: '/api',
 });
 
-// Request interceptor to add JWT token to headers
-api.interceptors.request.use(
-  (config) => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('token');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+const attachAuthToken = (config) => {
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
   }
-);
+  return config;
+};
 
-// Response interceptor to handle 401/403 errors
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('token');
-        // Optionally redirect to login
-      }
+const handleAuthError = (error) => {
+  if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('token');
     }
-    return Promise.reject(error);
   }
-);
+  return Promise.reject(error);
+};
+
+api.interceptors.request.use(attachAuthToken, (error) => Promise.reject(error));
+api.interceptors.response.use((response) => response, handleAuthError);
 
 export const authApi = axios.create({
-    baseURL: '/auth',
+  baseURL: '/api/auth',
 });
+
+authApi.interceptors.request.use(attachAuthToken, (error) => Promise.reject(error));
+authApi.interceptors.response.use((response) => response, handleAuthError);
 
 export default api;
