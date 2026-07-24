@@ -24,7 +24,43 @@ spring:
         locator:
           enabled: false
       routes:
-        # More specific routes first
+        # Swagger OpenAPI documentation routes
+        - id: user-service-v3-docs
+          uri: lb://user-service
+          predicates:
+            - Path=/v3/api-docs/user-service
+          filters:
+            - RewritePath=/v3/api-docs/user-service, /v3/api-docs
+
+        - id: job-service-v3-docs
+          uri: lb://job-service
+          predicates:
+            - Path=/v3/api-docs/job-service
+          filters:
+            - RewritePath=/v3/api-docs/job-service, /v3/api-docs
+
+        - id: application-service-v3-docs
+          uri: lb://application-service
+          predicates:
+            - Path=/v3/api-docs/application-service
+          filters:
+            - RewritePath=/v3/api-docs/application-service, /v3/api-docs
+
+        - id: notification-service-v3-docs
+          uri: lb://notification-service
+          predicates:
+            - Path=/v3/api-docs/notification-service
+          filters:
+            - RewritePath=/v3/api-docs/notification-service, /v3/api-docs
+
+        - id: ai-service-v3-docs
+          uri: lb://ai-service
+          predicates:
+            - Path=/v3/api-docs/ai-service
+          filters:
+            - RewritePath=/v3/api-docs/ai-service, /v3/api-docs
+
+        # More specific application routes first
         - id: user-service-resume-upload
           uri: lb://user-service
           predicates:
@@ -60,6 +96,24 @@ spring:
           uri: lb://ai-service
           predicates:
             - Path=/api/ai/**
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    urls:
+      - name: User Service
+        url: /v3/api-docs/user-service
+      - name: Job Service
+        url: /v3/api-docs/job-service
+      - name: Application Service
+        url: /v3/api-docs/application-service
+      - name: Notification Service
+        url: /v3/api-docs/notification-service
+      - name: AI Service
+        url: /v3/api-docs/ai-service
 
 eureka:
   client:
