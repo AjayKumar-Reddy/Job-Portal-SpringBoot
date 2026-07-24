@@ -1,14 +1,14 @@
 # 🚀 JobPortal - AI-Powered Microservices Recruitment Platform
 
-Welcome to **JobPortal**, a state-of-the-art, full-stack recruitment platform built using a modern **Java Spring Boot microservices architecture** and a **Next.js 16 (React 19) frontend** styled with **Tailwind CSS v4** in a bold **Neo-Brutalism theme**. 
+Welcome to **JobPortal**, a state-of-the-art, full-stack recruitment platform built using a modern **Java Spring Boot 3 multi-module microservices architecture** and a **Next.js 16 (React 19) frontend** styled with **Tailwind CSS v4** in a bold **Neo-Brutalism theme**. 
 
-This platform leverages **Apache Kafka** for asynchronous messaging, **Redis** for distributed caching and security token management, and **Spring AI with Google Gemini** for intelligent operations such as resume parsing, automated cover letter generation, job matching, and RAG-based career assistance.
+This platform leverages **Apache Kafka** for event-driven asynchronous messaging, **Redis** for distributed caching and stateless JWT token blacklisting, **Spring AI with Google Gemini** for intelligent operations (resume parsing, automated cover letter generation, job matching, RAG career bot), and **reusable common Maven modules** (`common-security`, `common-dto`, `common-db`, `common-mapper`, `common-cache`) to enforce clean DRY (Don't Repeat Yourself) architecture across all microservices.
 
 ---
 
 ## 📖 Architecture & Module Layout
 
-The system is split into distinct backend microservices and a single unified frontend application. Each microservice is containerized and manages its own domain boundary.
+The system is split into distinct backend microservices, a set of shared common libraries (`common-*`), and a single unified frontend application. Each microservice is containerized and manages its own domain boundary.
 
 ```
                                   ┌───────────────────────────┐
@@ -30,20 +30,30 @@ The system is split into distinct backend microservices and a single unified fro
         └──────────────────────────────────┘           │  ├────────────────────────────┤  │
                                                        │  │     job-service (8082)     │  │
         ┌──────────────────────────────────┐           │  ├────────────────────────────┤  │
-        │           Redis Cache            │◄──────────┼─►│  application-service (8083)│  │
-        │             (Port 6379)          │           │  ├────────────────────────────┤  │
+        │      Redis Distributed Cache     │◄──────────┼─►│  application-service (8083)│  │
+        │   & Token Blacklist (Port 6379)  │           │  ├────────────────────────────┤  │
         └──────────────────────────────────┘           │  │  notification-service(8084)│  │
                                                        │  ├────────────────────────────┤  │
         ┌──────────────────────────────────┐           │  │      ai-service (8085)     │  │
         │          MySQL Database          │◄──────────┘  └─────────────┬──────────────┘  │
         │             (Port 3306)          │                            │ Spring AI       │
         └──────────────────────────────────┘                            ▼                 │
-                                                               ┌─────────────────┐        │
+                                                                ┌─────────────────┐        │
         ┌──────────────────────────────────┐                   │  Google Gemini  │        │
         │          Apache Kafka            │◄──────────────────┤  Flash-Lite API │◄───────┘
         │             (Port 9092)          │   Asynchronous    └─────────────────┘
         └──────────────────────────────────┘   Event Stream
 ```
+
+### Shared Common Modules (`job-portal-backend`)
+
+| Module Name | Package Base | Primary Responsibilities | Included Artifacts / Classes |
+| :--- | :--- | :--- | :--- |
+| **`common-security`** | `com.jobportal.job_portal_backend.security` | Centralized JWT generation, validation, stateless filter, blacklist service, and default SecurityConfig | `JwtService`, `JwtAuthenticationFilter`, `TokenBlacklistService`, `TokenBlacklistServiceImpl`, `SecurityConfig` |
+| **`common-dto`** | `com.jobportal.job_portal_backend.dto` | Shared Request/Response Data Transfer Objects | `UserDto`, `CompanyDto`, `ApplicationDto`, `JobRequest`, `JobResponse`, `NotificationResponse`, `LoginRequest`, `RegisterRequest` |
+| **`common-db`** | `com.jobportal.job_portal_backend.entity` & `.repository` | Centralized JPA domain entities and Spring Data repositories | Entities: `User`, `Company`, `Job`, `Application`, `Notification`, `Role`, `ApplicationStatus`<br>Repositories: `UserRepository`, `CompanyRepository`, `JobRepository`, `ApplicationRepository`, `NotificationRepository` |
+| **`common-mapper`** | `com.jobportal.job_portal_backend.dto.mapper` | Centralized DTO conversion mapper | `PortalMapper` |
+| **`common-cache`** | `com.jobportal.job_portal_backend.config` | Centralized Redis Cache & CacheManager configuration | `RedisConfig` |
 
 ### Microservices Configuration Matrix
 
@@ -51,21 +61,27 @@ The system is split into distinct backend microservices and a single unified fro
 | :--- | :--- | :--- | :--- |
 | **`eureka-server`** | `8761` | Service Registry & Discovery server | `spring-cloud-starter-netflix-eureka-server` |
 | **`api-gateway`** | `8080` | Reverse proxy, path routing, CORS configuration, OAuth2 callback propagation | `spring-cloud-starter-gateway`, `spring-cloud-starter-loadbalancer` |
-| **`user-service`** | `8081` | Candidates/Recruiters registration, JWT authentication, GitHub OAuth2 social login, profile editing, resume upload handling, cascading admin deletes | `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-oauth2-client`, `jjwt` |
-| **`job-service`** | `8082` | Job postings CRUD, company registration and management, Redis read cache management | `spring-boot-starter-data-jpa`, `spring-boot-starter-data-redis`, `spring-boot-starter-cache` |
-| **`application-service`**| `8083` | Apply to jobs, fetch candidate applications, update application statuses, Kafka status update producer | `spring-boot-starter-data-jpa`, `spring-kafka` |
-| **`notification-service`**| `8084` | Persist and deliver notifications, dispatch SMTP emails, Kafka event consumer | `spring-boot-starter-data-jpa`, `spring-kafka`, `spring-boot-starter-mail` |
-| **`ai-service`** | `8085` | AI resume parsing, job recommendation matching, cover letter generator, RAG career chatbot | `spring-ai-starter-model-google-genai`, `spring-ai-starter-model-ollama`, `spring-boot-starter-security` |
+| **`user-service`** | `8081` | Candidates/Recruiters registration, JWT authentication, GitHub OAuth2 social login, profile editing, resume upload handling, cascading admin deletes | `common-*`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-oauth2-client`, `pdfbox` |
+| **`job-service`** | `8082` | Job postings CRUD, company registration and management, Redis read cache management, Kafka event producer | `common-*`, `spring-boot-starter-data-jpa`, `spring-kafka` |
+| **`application-service`**| `8083` | Apply to jobs, fetch candidate applications, update application statuses, Kafka status update producer | `common-*`, `spring-boot-starter-data-jpa`, `spring-kafka` |
+| **`notification-service`**| `8084` | Persist and deliver notifications, dispatch SMTP emails, Kafka event consumer | `common-*`, `spring-boot-starter-data-jpa`, `spring-kafka`, `spring-boot-starter-mail` |
+| **`ai-service`** | `8085` | AI resume parsing, job recommendation matching, cover letter generator, RAG career chatbot | `common-*`, `spring-ai-starter-model-google-genai`, `spring-ai-starter-model-ollama` |
 
 ---
 
-## ✨ Features
+## ✨ Features & Architecture Highlights
+
+### 🛡️ Shared Common Library Layer (Clean DRY Architecture)
+*   **Zero Security Duplication:** A single `common-security` module manages JWT creation, claim extraction, and stateless request filtering. Microservices requiring custom authentication (like `user-service` with GitHub OAuth2) override security filters via Spring `@ConditionalOnMissingBean`.
+*   **Unified DTOs & Mappers:** Standardized data contracts (`UserDto`, `JobResponse`, etc.) and object mappers (`PortalMapper`) are maintained centrally in `common-dto` and `common-mapper`.
+*   **Centralized Domain Persistence:** Shared JPA entities (`User`, `Company`, `Job`, `Application`, `Notification`) and Spring Data Repositories are consolidated in `common-db`.
+*   **Unified Cache Configuration:** `common-cache` configures `RedisTemplate` and Spring `CacheManager` with standard `StringRedisSerializer` across all services.
 
 ### 🔐 Multi-Tier Security
-*   **JWT Authentication:** Stateless verification with a secure `JwtAuthenticationFilter` in each protected service.
-*   **Token Blacklisting:** Safely logs out users by caching discarded JWTs in Redis with a TTL matching the token's remaining lifespan.
-*   **GitHub OAuth2 Integration:** Social login with automatic profile creation and custom `OAuth2SuccessHandler` redirects.
-*   **Role-Based Access Control (RBAC):** Restricts endpoints using Spring Security configurations and annotations (`@PreAuthorize("hasRole('RECRUITER')")`).
+*   **JWT Authentication:** Stateless verification with a secure `JwtAuthenticationFilter` in `common-security`.
+*   **Token Blacklisting:** Safely logs out users by caching discarded JWTs in Redis with a TTL matching the token's remaining lifespan (`TokenBlacklistServiceImpl`).
+*   **GitHub OAuth2 Integration:** Social login with automatic profile creation and custom `OAuth2SuccessHandler` redirects in `user-service`.
+*   **Role-Based Access Control (RBAC):** Restricts endpoints using Spring Security annotations (`@PreAuthorize("hasRole('RECRUITER')")`).
 
 ### 🤖 Google Gemini AI Capabilities (Spring AI)
 *   **Resume Parsing:** Extracts Name, Email, Mobile, Location, Bio, and Skills from raw document text directly into structural JSON.
@@ -93,7 +109,7 @@ All client requests must go through the API Gateway at `http://localhost:8080`.
 ### 1. Authentication & Profiles (`user-service`)
 *   `POST /api/auth/register` - Create a new user profile.
 *   `POST /api/auth/login` - Validate credentials and receive a JWT.
-*   `POST /api/auth/logout` - Blacklist current JWT and invalidate session.
+*   `POST /api/auth/logout` - Blacklist current JWT in Redis and invalidate session.
 *   `GET /api/auth/me` - Fetch details of the currently authenticated user.
 *   `PUT /api/candidate/profile` - Update candidate details (skills, bio, location).
 *   `POST /api/candidate/resume/upload` - Upload PDF resume.
@@ -101,7 +117,7 @@ All client requests must go through the API Gateway at `http://localhost:8080`.
 *   `GET /oauth2/authorization/github` - Initiate GitHub OAuth2 login flow.
 
 ### 2. Companies & Jobs (`job-service`)
-*   `GET /api/jobs` - List all active jobs (Cached in Redis).
+*   `GET /api/jobs` - List all active jobs (Cached in Redis via `common-cache`).
 *   `GET /api/jobs/{id}` - Fetch job details by ID.
 *   `POST /api/recruiter/companies` - Register a new company (Recruiters only).
 *   `GET /api/recruiter/companies` - List companies managed by the recruiter.
@@ -184,7 +200,7 @@ The platform utilizes Apache Kafka to decouple transactional actions from time-c
 *   **Flow:** Recruiter updates status -> `application-service` sends event -> `notification-service` consumes event -> sends database alert & update email (e.g., Shortlisted/Rejected notification) to candidate.
 
 ### Distributed Caching & Token Security (Redis)
-The application leverages **Redis** for two critical mechanisms, configured via `RedisConfig.java` and `@EnableCaching`:
+The application leverages **Redis** for two critical mechanisms, configured via `common-cache` (`RedisConfig.java`) and `@EnableCaching`:
 
 #### 1. API Caching (Read Optimization)
 *   **Default Configuration:** Spring Cache Manager caches objects with a default **10-minute TTL** and disables null caching to prevent negative cache pollution.
@@ -193,9 +209,9 @@ The application leverages **Redis** for two critical mechanisms, configured via 
 *   **Key Serialization:** Keys are managed via `StringRedisSerializer` to avoid binary prefix mismatches.
 
 #### 2. Stateless JWT Blacklisting (Logout Security)
-*   **Mechanism:** When a user logs out, the backend writes the JWT to Redis with a TTL matching the token's remaining lifespan.
-*   **Template Setup:** The system uses a customized `RedisTemplate<String, Object>` where keys, values, hash keys, and hash values are all serialized via `StringRedisSerializer` to allow efficient string matching.
-*   **Security Filter Validation:** For every incoming request, the stateless `JwtAuthenticationFilter` checks if the token exists in Redis. If found, it blocks execution as unauthorized.
+*   **Mechanism:** When a user logs out, `user-service` writes the JWT to Redis with a TTL matching the token's remaining lifespan (`TokenBlacklistServiceImpl`).
+*   **Template Setup:** Uses a customized `RedisTemplate<String, Object>` where keys, values, hash keys, and hash values are serialized via `StringRedisSerializer`.
+*   **Security Filter Validation:** For every incoming request, `JwtAuthenticationFilter` (from `common-security`) checks if the token exists in Redis. If found, it blocks execution as unauthorized.
 
 ### Cascading Delete Chain (MySQL)
 To delete a recruiter or candidate user without triggering foreign key constraint violations, `user-service` performs programmatic deletions inside a `@Transactional` block:
@@ -237,25 +253,31 @@ GEMINI_API_KEY=your_google_gemini_api_key
 ```
 
 ### 2. Build and Start the Platform (Docker Compose)
-The entire platform—including all 5 Java microservices, the API Gateway, Eureka Registry, databases, event brokers, and the Next.js frontend—is fully orchestrated via Docker Compose.
 
-Run the following commands from the project root directory:
+The entire platform—including all backend microservices, shared common modules, API Gateway, Eureka Registry, databases, event brokers, and Next.js frontend—is fully orchestrated via Docker Compose.
+
+#### ⚡ Instant Daily Startup (No Rebuilding Needed)
+If you haven't made changes to code or dependencies, **do not use `--build`**. Simply start your existing stack in **1–2 seconds**:
+```bash
+docker compose up -d
+```
+
+#### 🚀 Fast Rebuild Flow (When Code Changes)
+To build 10x faster without running slow in-container Maven dependency downloads:
 
 ```bash
-# 1. Compile the backend microservices inside a Java 21 container
-docker run --rm -v ~/.m2:/root/.m2 -v "$PWD:/app" -w /app/job-portal-backend eclipse-temurin:21-jdk-alpine ./mvnw clean package -DskipTests
+# 1. Compile all 13 Maven modules on host using local ~/.m2 cache (~20 seconds)
+cd job-portal-backend && ./mvnw clean package -DskipTests && cd ..
 
-# 2. Build and spin up all containers (including frontend)
+# 2. Build lightweight Docker images and spin up containers (~2 seconds)
 docker compose up -d --build
 ```
 
-This command automatically builds the Java microservice jars and the Next.js frontend image, then boots the following containers:
-*   **Infrastructure:** MySQL 8, Redis 7, Zookeeper, Apache Kafka.
-*   **Routing/Registry:** Eureka Server, API Gateway.
-*   **Microservices:** `user-service`, `job-service`, `application-service`, `notification-service`, `ai-service`.
-*   **Frontend Client:** `job-portal-frontend` (Mapped to Port `3000`).
-
-Once the stack is initialized, open your browser and navigate directly to `http://localhost:3000`.
+Once initialized, access:
+*   **Next.js Frontend:** `http://localhost:3000`
+*   **Spring API Gateway:** `http://localhost:8080`
+*   **Central Gateway Swagger UI:** `http://localhost:8080/swagger-ui.html`
+*   **Eureka Registry Console:** `http://localhost:8761`
 
 ---
 
@@ -290,4 +312,8 @@ All containers should display a status of `Up` or `Up (healthy)`.
 *   **Service Logs:** If a service fails to connect, inspect its logs:
     ```bash
     docker compose logs -f <service-name>  # e.g., docker compose logs -f ai-service
+    ```
+*   **Local Maven Build Check:**
+    ```bash
+    cd job-portal-backend && ./mvnw clean compile
     ```
