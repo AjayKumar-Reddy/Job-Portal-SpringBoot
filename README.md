@@ -67,6 +67,53 @@ The system is split into distinct backend microservices, a set of shared common 
 | **`notification-service`**| `8084` | Persist and deliver notifications, dispatch SMTP emails, Kafka event consumer | `common-*`, `spring-boot-starter-data-jpa`, `spring-kafka`, `spring-boot-starter-mail` |
 | **`ai-service`** | `8085` | AI resume parsing, job recommendation matching, cover letter generator, RAG career chatbot | `common-*`, `spring-ai-starter-model-google-genai`, `spring-ai-starter-model-ollama` |
 
+### 📌 Technology Stack & Detailed Version Matrix
+
+#### ☕ Backend & Framework Versions (Per Service & Common Modules)
+
+All backend microservices and shared modules inherit centrally from the parent `pom.xml` (`com.jobportal:job-portal-backend:0.0.1-SNAPSHOT`) ensuring uniform runtime and dependency alignment.
+
+| Component / Microservice | Java Version | Spring Boot Version | Spring Cloud | Spring AI | Key Libraries & Versions |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`job-portal-backend` (Parent POM)** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | **1.1.8** | Lombok `1.18.46`, Maven Compiler `3.13.0` |
+| **`eureka-server`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | `spring-cloud-starter-netflix-eureka-server` |
+| **`api-gateway`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | `spring-cloud-starter-gateway`, Springdoc OpenAPI `2.3.0` |
+| **`user-service`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | JJWT `0.12.5`, Apache PDFBox `3.0.1`, Spring Security `6.3.4`, OAuth2 Client |
+| **`job-service`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | Spring Data JPA, Spring Kafka `3.2.4`, Spring Data Redis, JJWT `0.12.5` |
+| **`application-service`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | Spring Data JPA, Spring Kafka `3.2.4`, Spring Data Redis, JJWT `0.12.5` |
+| **`notification-service`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | — | Spring Mail, Spring Kafka `3.2.4`, Google Guava `33.4.0-jre`, JJWT `0.12.5` |
+| **`ai-service`** | **Java 21 (LTS)** | **3.3.5** | **2023.0.3** | **1.1.8** | Google GenAI Gemini Starter, Ollama Starter, Guava `33.4.0-jre` |
+| **`common-security`** | **Java 21 (LTS)** | **3.3.5** | — | — | JJWT API/Impl/Jackson `0.12.5`, Spring Security |
+| **`common-dto`** | **Java 21 (LTS)** | **3.3.5** | — | — | Jakarta Validation, Jackson Databind, Lombok |
+| **`common-db`** | **Java 21 (LTS)** | **3.3.5** | — | — | Spring Data JPA, Hibernate, MySQL Connector/J |
+| **`common-mapper`** | **Java 21 (LTS)** | **3.3.5** | — | — | Jakarta Persistence, Shared Domain Models |
+| **`common-cache`** | **Java 21 (LTS)** | **3.3.5** | — | — | Spring Data Redis (Lettuce), RedisCacheManager |
+
+#### 💻 Frontend Stack Versions (`job-portal-frontend`)
+
+| Technology / Package | Exact Version | Purpose / Category |
+| :--- | :--- | :--- |
+| **Next.js** | `^16.2.10` | Full-stack React framework (App Router) |
+| **React / React-DOM** | `^19.2.0` | Modern React UI runtime |
+| **Tailwind CSS** | `^4.1.18` | Utility-first CSS styling engine (Neo-Brutalism theme) |
+| **@tailwindcss/postcss** | `^4.3.3` | Tailwind v4 PostCSS build integration |
+| **PostCSS** | `^8.5.19` | CSS transformation pipeline |
+| **Axios** | `^1.13.5` | HTTP client with centralized JWT interceptors |
+| **Lucide React** | `^0.564.0` | Modern iconography system |
+| **React Hot Toast** | `^2.6.0` | Interactive notifications & toast alerts |
+| **clsx & tailwind-merge** | `2.1.1` / `3.4.0` | Dynamic CSS class composition utilities |
+| **Node.js Runtime** | `18+` (Tested on 20/22) | JavaScript runtime environment |
+
+#### 🗄️ Databases, Event Streaming & Infrastructure Versions
+
+| Infrastructure Component | Version / Image Tag | Deployment / Role |
+| :--- | :--- | :--- |
+| **MySQL** | `8.0+` | Primary relational persistent database |
+| **Redis** | `redis:7-alpine` | In-memory distributed caching & JWT logout blacklist |
+| **Apache Kafka** | `confluentinc/cp-kafka:7.4.0` | Event-driven broker in KRaft mode (no Zookeeper required) |
+| **Docker Compose** | Specification `3.8` | Container orchestration & multi-service stack deployment |
+| **OpenJDK JRE** | `21-jre-alpine` | Lightweight container runtime for microservices |
+
 ---
 
 ## ✨ Features & Architecture Highlights
